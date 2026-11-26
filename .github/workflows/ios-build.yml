@@ -2,6 +2,16 @@ name: iOS 26 build
 
 on:
   workflow_dispatch:
+    inputs:
+      runner:
+        description: macOS runner
+        type: choice
+        options: [macos-26, macos-15]
+        default: macos-26
+      simulator_only:
+        description: Run only the simulator check
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
@@ -15,12 +25,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: ios-${{ github.ref }}
+  group: ios-${{ github.ref }}-${{ inputs.runner || 'macos-26' }}
   cancel-in-progress: true
 
 jobs:
   ios:
-    runs-on: macos-26
+    runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -31,12 +41,17 @@ jobs:
           cache: true
       - name: Check iOS 26 toolchain
         run: |
+          if [ "$(xcrun --sdk iphoneos --show-sdk-version | cut -d. -f1)" != "26" ]; then
+            xcode="$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+            sudo xcode-select --switch "$xcode/Contents/Developer"
+          fi
           xcodebuild -version
           sdk="$(xcrun --sdk iphoneos --show-sdk-version)"
           test "${sdk%%.*}" = "26"
           pod --version
           flutter pub get --enforce-lockfile
       - name: Build unsigned iPhone package
+        if: ${{ !inputs.simulator_only }}
         run: |
           flutter build ios --release --no-codesign --no-pub
           app=build/ios/iphoneos/Runner.app
@@ -50,6 +65,7 @@ jobs:
           ditto -c -k --keepParent Payload "bangumi-$version-ios-arm64-unsigned.ipa"
           shasum -a 256 ./*.ipa > SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: ${{ !inputs.simulator_only }}
         with:
           name: ios-arm64-unsigned
           path: |
