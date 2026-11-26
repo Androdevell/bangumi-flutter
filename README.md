@@ -2,13 +2,15 @@
 
 <img src="assets/branding/app_icon_anime.png" width="80" alt="Bangumi Flutter 图标">
 
-面向 Android 11+ 与 Windows 的非官方 Bangumi（番组计划 / bgm.tv）客户端，使用 Flutter 开发，支持追番记录、章节进度、收藏同步、时间线与社区浏览。
+面向 Android 11+、iPhone 与 Windows 的非官方 Bangumi（番组计划 / bgm.tv）客户端，使用 Flutter 开发，支持追番记录、章节进度、收藏同步、时间线与社区浏览。
 
 Android 应用包名：`com.bgm.irena`。该包名用于核对安装包身份；源码仓库为 [Androdevell/bangumi-flutter](https://github.com/Androdevell/bangumi-flutter)。使用 `Bangumi Flutter Androdevell` 或 `com.bgm.irena` 可作为检索关键词。
 
 [下载最新版](https://github.com/Androdevell/bangumi-flutter/releases/latest) · [更新记录](CHANGELOG.md)
 
 Android 下载 **arm64-v8a APK**。Windows 请解压完整 ZIP，再运行 `windows-x64/bangumi_flutter.exe`，不要单独移动 EXE。覆盖安装请保留应用数据。
+
+iPhone 使用独立的 iOS 构建和签名流程。参见 [iOS 构建与真机安装](docs/ios.md)。
 
 ## 界面
 
@@ -20,7 +22,7 @@ Windows 1.2.11 直连模式实拍（2026-10-22）：
 
 - 每日放送、搜索、类型筛选、分页与详情；标签可点击进入精确筛选。
 - 收藏、章节进度、时间线、超展开、小组、用户资料及评论回复。
-- 打开 Bangumi 站内链接；支持粘贴、Android 文本分享及网页链接入口。
+- 打开 Bangumi 站内链接，支持粘贴、Android 文本分享及 iOS 快捷指令。
 - 评论图片、表情与多图查看器；双击、按钮和键盘缩放及复位。
 - 中文、英文、日文；传统/二次元图标、动态取色与自定义主题。
 - 应用内更新说明、下载、摘要验证；登录凭据使用系统加密存储。

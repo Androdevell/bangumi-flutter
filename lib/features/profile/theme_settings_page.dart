@@ -46,6 +46,11 @@ class _ThemeSettingsPageState extends State<ThemeSettingsPage> {
           const XTypeGroup(
             label: 'Images',
             extensions: ['png', 'jpg', 'jpeg', 'webp'],
+            uniformTypeIdentifiers: [
+              'public.png',
+              'public.jpeg',
+              'org.webmproject.webp',
+            ],
           ),
         ],
       );

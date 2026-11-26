@@ -658,7 +658,11 @@ class _ProfilePageState extends State<ProfilePage> {
                     title: Text(strings.t('appIcon')),
                     subtitle: Text(
                       '${widget.appIconStyle == AppIconStyle.anime ? strings.t('animeIcon') : strings.t('classicIcon')} · '
-                      '${Theme.of(context).platform == TargetPlatform.android ? strings.t('iconAndroidHint') : strings.t('iconDesktopHint')}',
+                      '${strings.t(switch (Theme.of(context).platform) {
+                        TargetPlatform.android => 'iconAndroidHint',
+                        TargetPlatform.iOS => 'iconIosHint',
+                        _ => 'iconDesktopHint',
+                      })}',
                     ),
                     trailing: const Icon(Icons.chevron_right_rounded),
                     onTap: _chooseAppIcon,
@@ -720,18 +724,20 @@ class _ProfilePageState extends State<ProfilePage> {
                       future: _appVersion,
                       builder:
                           (_, snapshot) => Text(
-                            '${strings.t('version')} ${snapshot.data ?? strings.t('loading')} · Android 11+ / Windows',
+                            '${strings.t('version')} ${snapshot.data ?? strings.t('loading')}',
                           ),
                     ),
                   ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(Icons.system_update_outlined),
-                    title: Text(strings.t('checkUpdate')),
-                    subtitle: Text(strings.t('checkUpdateSubtitle')),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: _checkUpdate,
-                  ),
+                  if (!Platform.isIOS) ...[
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(Icons.system_update_outlined),
+                      title: Text(strings.t('checkUpdate')),
+                      subtitle: Text(strings.t('checkUpdateSubtitle')),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: _checkUpdate,
+                    ),
+                  ],
                   const Divider(height: 1),
                   ListTile(
                     leading: const Icon(Icons.api_outlined),

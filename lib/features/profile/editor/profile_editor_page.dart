@@ -142,6 +142,11 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
           const XTypeGroup(
             label: 'Images',
             extensions: ['png', 'jpg', 'jpeg', 'webp'],
+            uniformTypeIdentifiers: [
+              'public.png',
+              'public.jpeg',
+              'org.webmproject.webp',
+            ],
           ),
         ],
       );

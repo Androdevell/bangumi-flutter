@@ -6,16 +6,14 @@ import '../core/localization/app_localizations.dart';
 /// 显式官网操作使用浏览器标签，避免 Android 支持链接再次进入本应用。
 Future<void> openWebsite(BuildContext context, Uri uri) async {
   try {
-    if (Platform.isAndroid &&
-        !await supportsLaunchMode(LaunchMode.inAppBrowserView)) {
+    final mobile = Platform.isAndroid || Platform.isIOS;
+    if (mobile && !await supportsLaunchMode(LaunchMode.inAppBrowserView)) {
       throw StateError('Browser tabs unavailable');
     }
     if (!await launchUrl(
       uri,
       mode:
-          Platform.isAndroid
-              ? LaunchMode.inAppBrowserView
-              : LaunchMode.externalApplication,
+          mobile ? LaunchMode.inAppBrowserView : LaunchMode.externalApplication,
     )) {
       throw StateError('Browser unavailable');
     }

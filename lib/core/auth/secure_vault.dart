@@ -14,15 +14,15 @@ abstract interface class SecureVault {
 
 abstract class PlatformSecureVault implements SecureVault {
   factory PlatformSecureVault() {
-    if (Platform.isAndroid) return _AndroidSecureVault();
+    if (Platform.isAndroid || Platform.isIOS) return _ChannelSecureVault();
     if (Platform.isWindows) return _WindowsSecureVault();
     throw UnsupportedError(
-      'Secure storage is only available on Android and Windows',
+      'Secure storage is only available on Android, iOS and Windows',
     );
   }
 }
 
-class _AndroidSecureVault implements PlatformSecureVault {
+class _ChannelSecureVault implements PlatformSecureVault {
   static const _channel = MethodChannel('com.xiaoyv.bangumi/secure-storage');
 
   @override

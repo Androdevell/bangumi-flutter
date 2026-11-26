@@ -68,7 +68,7 @@ class ImageSaveService {
     String mime,
     bool Function() allowed,
   ) async {
-    if (Platform.isAndroid) {
+    if (Platform.isAndroid || Platform.isIOS) {
       return await channel.invokeMethod<bool>('saveImage', {
             'path': file.path,
             'name': name,

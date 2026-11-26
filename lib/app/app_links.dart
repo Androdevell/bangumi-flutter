@@ -64,7 +64,7 @@ abstract final class AppLinkDispatcher {
         receive(call.arguments as String);
       }
     });
-    if (Platform.isAndroid) {
+    if (Platform.isAndroid || Platform.isIOS) {
       try {
         final initial = await channel.invokeMethod<String>('initialLink');
         if (initial != null && BangumiLinkParser.parse(initial) != null) {
