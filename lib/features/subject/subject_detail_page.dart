@@ -1,4 +1,7 @@
 import 'dart:async';
+import '../../widgets/artwork_header.dart';
+import '../../widgets/glass_sheet.dart';
+import '../../widgets/glass_page_bar.dart';
 import '../../core/network/read_task_scope.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -222,10 +225,9 @@ class _SubjectDetailPageState extends State<SubjectDetailPage> {
       ),
       (5, AppLocalizations.of(context).t('detail13'), Icons.block_outlined),
     ];
-    final saved = await showModalBottomSheet<bool>(
+    final saved = await showGlassSheet<bool>(
       context: context,
       isScrollControlled: true,
-      showDragHandle: true,
       builder:
           (dialogContext) => StatefulBuilder(
             builder:
@@ -443,7 +445,7 @@ class _SubjectDetailPageState extends State<SubjectDetailPage> {
         return DefaultTabController(
           length: _tabNames.length,
           child: Scaffold(
-            appBar: AppBar(
+            appBar: GlassPageBar(
               title: Text(subject.title),
               actions: [
                 IconButton(
@@ -468,7 +470,13 @@ class _SubjectDetailPageState extends State<SubjectDetailPage> {
                 maxWidth: 1200,
                 child: Column(
                   children: [
-                    _SubjectHeader(subject: subject, heroTag: widget.heroTag),
+                    ArtworkHeader(
+                      imageUrl: subject.imageUrl,
+                      child: _SubjectHeader(
+                        subject: subject,
+                        heroTag: widget.heroTag,
+                      ),
+                    ),
                     if (details != null)
                       SectionFailureNotice(
                         errors: details.sectionErrors,
@@ -483,7 +491,10 @@ class _SubjectDetailPageState extends State<SubjectDetailPage> {
                           tabAlignment: TabAlignment.start,
                           tabs: [
                             for (final name in _tabNames)
-                              Tab(text: AppLocalizations.of(context).t(name)),
+                              Tab(
+                                key: ValueKey('subject-tab-$name'),
+                                text: AppLocalizations.of(context).t(name),
+                              ),
                           ],
                         ),
                       ),
@@ -821,6 +832,7 @@ class _EpisodeSection extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               IconButton(
+                key: ValueKey('episode-discussion-${item.id}'),
                 tooltip: AppLocalizations.of(context).t('detail29'),
                 onPressed:
                     () => Navigator.of(context).push(

@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'dart:async';
+import '../../widgets/glass_page_bar.dart';
 import '../../core/network/read_task_scope.dart';
 import 'package:flutter/material.dart';
 
@@ -201,7 +202,7 @@ class _UserProfilePageState extends State<UserProfilePage> {
       builder: (context, snapshot) {
         if (snapshot.hasError) {
           return Scaffold(
-            appBar: AppBar(title: Text('@${widget.username}')),
+            appBar: GlassPageBar(title: Text('@${widget.username}')),
             body: NetworkErrorView(
               error: snapshot.error!,
               onRetry:
@@ -214,7 +215,7 @@ class _UserProfilePageState extends State<UserProfilePage> {
         }
         if (!snapshot.hasData) {
           return Scaffold(
-            appBar: AppBar(title: Text('@${widget.username}')),
+            appBar: GlassPageBar(title: Text('@${widget.username}')),
             body: const LoadingView(label: '正在加载用户资料…'),
           );
         }
@@ -230,7 +231,7 @@ class _UserProfilePageState extends State<UserProfilePage> {
           length: tabs.length,
           initialIndex: widget.initialIndex.clamp(0, tabs.length - 1),
           child: Scaffold(
-            appBar: AppBar(
+            appBar: GlassPageBar(
               title: Text(user.nickname),
               actions: [
                 if (!isSelf)

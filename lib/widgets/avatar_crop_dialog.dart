@@ -96,6 +96,7 @@ class _AvatarCropDialogState extends State<_AvatarCropDialog> {
                 dimension: 240,
                 child: CustomPaint(
                   painter: _AvatarPainter(widget.image, _source),
+                  foregroundPainter: const _CropGuide(),
                 ),
               ),
               Slider(
@@ -145,4 +146,29 @@ class _AvatarPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _AvatarPainter oldDelegate) =>
       oldDelegate.image != image || oldDelegate.source != source;
+}
+
+class _CropGuide extends CustomPainter {
+  const _CropGuide();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final bounds = Offset.zero & size;
+    final mask =
+        Path()
+          ..fillType = PathFillType.evenOdd
+          ..addRect(bounds)
+          ..addOval(bounds.deflate(1));
+    canvas.drawPath(mask, Paint()..color = Colors.black38);
+    canvas.drawOval(
+      bounds.deflate(1),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5
+        ..color = Colors.white70,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_CropGuide oldDelegate) => false;
 }

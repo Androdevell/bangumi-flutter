@@ -8,26 +8,8 @@ class AppGlassBackground extends StatelessWidget {
   const AppGlassBackground({super.key, required this.child});
   final Widget child;
   @override
-  Widget build(BuildContext context) => Stack(
-    fit: StackFit.passthrough,
-    children: [
-      Positioned.fill(
-        child: IgnorePointer(
-          child: RepaintBoundary(
-            child: CustomPaint(
-              isComplex: true,
-              painter: _AmbientPainter(
-                Theme.of(context).colorScheme,
-                AppVisualStyle.glass(context) &&
-                    !(MediaQuery.maybeOf(context)?.highContrast ?? false),
-              ),
-            ),
-          ),
-        ),
-      ),
-      child,
-    ],
-  );
+  Widget build(BuildContext context) =>
+      ColoredBox(color: Theme.of(context).colorScheme.surface, child: child);
 }
 
 /// 只为固定导航启用模糊，列表、表单和正文仅绘制半透明渐变。
@@ -124,9 +106,7 @@ class AdaptiveCard extends StatelessWidget {
   final Widget child;
   @override
   Widget build(BuildContext context) =>
-      AppVisualStyle.glass(context)
-          ? LiquidGlassSurface(child: child)
-          : Card(clipBehavior: Clip.antiAlias, child: child);
+      Card(clipBehavior: Clip.antiAlias, child: child);
 }
 
 class AdaptiveActionSurface extends StatelessWidget {
@@ -148,54 +128,4 @@ class AdaptiveActionSurface extends StatelessWidget {
             borderRadius: BorderRadius.circular(24),
             child: child,
           );
-}
-
-class _AmbientPainter extends CustomPainter {
-  const _AmbientPainter(this.scheme, this.glass);
-  final ColorScheme scheme;
-  final bool glass;
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    canvas.drawRect(
-      rect,
-      Paint()
-        ..color =
-            glass && scheme.brightness == Brightness.light
-                ? Color.lerp(scheme.surface, const Color(0xFFEDF3FF), .45)!
-                : scheme.surface,
-    );
-    if (!glass) return;
-    final dark = scheme.brightness == Brightness.dark;
-    for (final (center, color, radius) in [
-      (
-        const Alignment(-1, -.8),
-        Color.lerp(scheme.primary, const Color(0xFF93C5FD), .4)!,
-        .95,
-      ),
-      (
-        const Alignment(1.1, .45),
-        Color.lerp(scheme.tertiary, const Color(0xFFB4A1F5), .4)!,
-        .85,
-      ),
-      (const Alignment(-.4, 1.2), scheme.secondary, .75),
-    ]) {
-      canvas.drawRect(
-        rect,
-        Paint()
-          ..shader = RadialGradient(
-            center: center,
-            radius: radius,
-            colors: [
-              color.withValues(alpha: dark ? .16 : .23),
-              color.withValues(alpha: 0),
-            ],
-          ).createShader(rect),
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_AmbientPainter oldDelegate) =>
-      oldDelegate.scheme != scheme || oldDelegate.glass != glass;
 }

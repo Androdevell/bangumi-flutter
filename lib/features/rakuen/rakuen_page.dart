@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../../widgets/glass_page_bar.dart';
 import '../../core/app_strings.dart';
 import '../../core/models.dart';
 import '../../core/network/app_image_cache.dart';
@@ -252,8 +253,7 @@ class _RakuenPageState extends State<RakuenPage> {
                     ],
                   ),
                   const SizedBox(height: 18),
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
+                  GlassFilterStrip(
                     child: Row(
                       children: [
                         for (var index = 0; index < _categories.length; index++)

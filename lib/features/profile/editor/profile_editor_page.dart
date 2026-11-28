@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'dart:typed_data';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:file_selector/file_selector.dart';
+import '../../../widgets/glass_page_bar.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/app_image_cache.dart';
@@ -234,7 +235,7 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
         }
       },
       child: Scaffold(
-        appBar: AppBar(title: Text(strings.t('editProfile'))),
+        appBar: GlassPageBar(title: Text(strings.t('editProfile'))),
         body: ContentFrame(
           maxWidth: 780,
           child:

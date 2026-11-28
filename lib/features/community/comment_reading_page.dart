@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/glass_page_bar.dart';
 import '../../widgets/comment_entry_bar.dart';
 import '../../core/community_models.dart';
 import '../../core/localization/app_localizations.dart';
@@ -141,7 +142,7 @@ class _CommentReadingPageState<T> extends State<CommentReadingPage<T>> {
     final canPost =
         topic == null || topic.type == 'group' || topic.type == 'subject';
     return Scaffold(
-      appBar: AppBar(
+      appBar: GlassPageBar(
         title: Text(widget.title),
         actions: [
           IconButton(

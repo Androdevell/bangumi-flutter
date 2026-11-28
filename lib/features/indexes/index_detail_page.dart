@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../app/visual_style.dart';
+import '../../widgets/glass_page_bar.dart';
 import '../../data/bangumi_repository.dart';
 import '../../domain/repositories/index_repository.dart';
 import '../../widgets/common.dart';
@@ -77,11 +79,17 @@ class _IndexDetailPageState extends State<IndexDetailPage> {
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text('${_info?['title'] ?? s.t('directory')}')),
+      extendBodyBehindAppBar: AppVisualStyle.glass(context),
+      appBar: GlassPageBar(
+        title: Text('${_info?['title'] ?? s.t('directory')}'),
+      ),
       body: ContentFrame(
         maxWidth: 900,
         child: ListView.builder(
-          padding: const EdgeInsets.all(20),
+          padding: GlassPageBar.scrollPadding(
+            context,
+            const EdgeInsets.all(20),
+          ),
           itemCount: _entries.length + 2,
           itemBuilder: (context, index) {
             if (index == 0) {

@@ -2,6 +2,8 @@ import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../../widgets/ios_navigation_glass.dart';
+import '../../app/visual_style.dart';
 import '../../core/models.dart';
 import '../../core/paged_controller.dart';
 import '../../widgets/common.dart';
@@ -30,11 +32,17 @@ class SubjectSearchDelegate extends SearchDelegate<void> {
   ];
 
   @override
-  Widget? buildLeading(BuildContext context) => IconButton(
-    tooltip: '返回',
-    onPressed: () => close(context, null),
-    icon: const Icon(Icons.arrow_back_rounded),
-  );
+  Widget? buildLeading(BuildContext context) {
+    final button = IconButton(
+      tooltip: '返回',
+      onPressed: () => close(context, null),
+      icon: const Icon(Icons.arrow_back_rounded),
+    );
+
+    return AppVisualStyle.glass(context)
+        ? Center(child: IosGlassSurface(radius: 24, child: button))
+        : button;
+  }
 
   @override
   Widget buildResults(BuildContext context) => _SearchResults(
@@ -48,7 +56,7 @@ class SubjectSearchDelegate extends SearchDelegate<void> {
   @override
   Widget buildSuggestions(BuildContext context) {
     if (query.trim().isEmpty) {
-      return const Center(child: Text('输入关键词开始搜索'));
+      return const EmptyView(message: '输入关键词开始搜索', icon: Icons.search_rounded);
     }
     return _SearchResults(
       key: const ValueKey('search-results'),
@@ -151,7 +159,11 @@ class _SearchResultsState extends State<_SearchResults> {
           return NetworkErrorView(error: _results.error!, onRetry: _retry);
         }
         final subjects = _results.items;
-        if (subjects.isEmpty) return const Center(child: Text('没有找到相关条目'));
+        if (subjects.isEmpty)
+          return const EmptyView(
+            message: '没有找到相关条目',
+            icon: Icons.search_off_rounded,
+          );
         return NotificationListener<ScrollNotification>(
           onNotification: (notification) {
             if (notification.depth == 0 &&

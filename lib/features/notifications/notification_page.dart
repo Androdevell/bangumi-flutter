@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/glass_page_bar.dart';
 import '../../widgets/open_website.dart';
 import '../../app/app_links.dart';
 import '../../core/localization/app_localizations.dart';
@@ -58,7 +59,7 @@ class _NotificationPageState extends State<NotificationPage> {
       builder: (context, _) {
         final state = widget.controller.state;
         return Scaffold(
-          appBar: AppBar(
+          appBar: GlassPageBar(
             title: Text(s.t('notifications')),
             actions: [
               IconButton(
@@ -164,9 +165,10 @@ class _NotificationPageState extends State<NotificationPage> {
                                   return Card(
                                     color:
                                         item.unread
-                                            ? Theme.of(
-                                              context,
-                                            ).colorScheme.primaryContainer
+                                            ? Theme.of(context)
+                                                .colorScheme
+                                                .primaryContainer
+                                                .withValues(alpha: .28)
                                             : null,
                                     child: ListTile(
                                       contentPadding: const EdgeInsets.all(14),
@@ -180,6 +182,12 @@ class _NotificationPageState extends State<NotificationPage> {
                                       ),
                                       title: Text(
                                         '${item.nickname} · ${s.t(item.labelKey)}',
+                                        style:
+                                            item.unread
+                                                ? const TextStyle(
+                                                  fontWeight: FontWeight.w700,
+                                                )
+                                                : null,
                                       ),
                                       subtitle: Column(
                                         crossAxisAlignment:

@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../../widgets/glass_page_bar.dart';
 import '../../core/app_strings.dart';
 import '../../core/models.dart';
 import '../../core/localization/app_localizations.dart';
@@ -101,8 +102,7 @@ class _TimelinePageState extends State<TimelinePage> {
                     ],
                   ),
                   const SizedBox(height: 20),
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
+                  GlassFilterStrip(
                     child: SegmentedButton<int>(
                       segments: [
                         const ButtonSegment(

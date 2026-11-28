@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../app/visual_style.dart';
+import '../../widgets/glass_page_bar.dart';
 import '../../widgets/open_website.dart';
 import '../../core/models.dart';
 import '../../core/paged_controller.dart';
@@ -43,7 +45,8 @@ class _TagPageState extends State<TagPage> {
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text('# ${widget.query.tag}')),
+      extendBodyBehindAppBar: AppVisualStyle.glass(context),
+      appBar: GlassPageBar(title: Text('# ${widget.query.tag}')),
       body:
           widget.repository is! TagRepository
               ? Center(child: Text(s.t('tagUnavailable')))
@@ -53,7 +56,10 @@ class _TagPageState extends State<TagPage> {
                     (_, __) => CustomScrollView(
                       slivers: [
                         SliverPadding(
-                          padding: const EdgeInsets.all(16),
+                          padding: GlassPageBar.scrollPadding(
+                            context,
+                            const EdgeInsets.all(16),
+                          ),
                           sliver: SliverGrid.builder(
                             gridDelegate:
                                 const SliverGridDelegateWithMaxCrossAxisExtent(

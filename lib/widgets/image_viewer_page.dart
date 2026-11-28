@@ -5,6 +5,8 @@ import 'package:flutter/gestures.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../app/visual_style.dart';
+import 'ios_navigation_glass.dart';
 import '../core/network/app_image_cache.dart';
 import '../core/localization/app_localizations.dart';
 import '../core/media/image_save_service.dart';
@@ -110,6 +112,7 @@ class _ImageViewerPageState extends State<ImageViewerPage>
 
   Matrix4Tween? _zoomTween;
   bool _saving = false;
+  bool _controlsVisible = true;
   Offset _gestureStart = Offset.zero;
   double _swipeDistance = 0;
   bool _swipeEligible = false;
@@ -280,54 +283,62 @@ class _ImageViewerPageState extends State<ImageViewerPage>
   @override
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context);
+    final glass =
+        AppVisualStyle.glass(context) || IosGlassSurface.isIos(context);
     Widget content() => Scaffold(
+      extendBodyBehindAppBar: glass,
       backgroundColor: Colors.black,
-      appBar: AppBar(
-        backgroundColor: Colors.black,
-        foregroundColor: Colors.white,
-        surfaceTintColor: Colors.transparent,
-        systemOverlayStyle: SystemUiOverlayStyle.light.copyWith(
-          statusBarColor: Colors.black,
-          systemNavigationBarColor: Colors.black,
-        ),
-        title: Text(
-          '${widget.urls.isEmpty ? 0 : index + 1}/${widget.urls.length}',
-        ),
-        actions: [
-          IconButton(
-            tooltip: s.t('imageSave'),
-            onPressed:
-                _saving || widget.urls.isEmpty || !_allowed ? null : _save,
-            icon:
-                _saving
-                    ? const SizedBox.square(
-                      dimension: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    )
-                    : const Icon(Icons.download_outlined),
-          ),
-          IconButton(
-            tooltip: s.t('imageExternal'),
-            icon: const Icon(Icons.open_in_new),
-            onPressed:
-                widget.urls.isEmpty || widget.allowed?.call() == false
-                    ? null
-                    : () async {
-                      try {
-                        await launchUrl(
-                          Uri.parse(widget.urls[index]),
-                          mode: LaunchMode.externalApplication,
-                        );
-                      } catch (_) {
-                        /* 关闭或外部程序不可用不改变图片状态。 */
-                      }
-                    },
-          ),
-        ],
-      ),
+      appBar:
+          glass && !_controlsVisible && _allowed && widget.urls.isNotEmpty
+              ? null
+              : AppBar(
+                backgroundColor: glass ? Colors.black54 : Colors.black,
+                foregroundColor: Colors.white,
+                surfaceTintColor: Colors.transparent,
+                systemOverlayStyle: SystemUiOverlayStyle.light.copyWith(
+                  statusBarColor: Colors.black,
+                  systemNavigationBarColor: Colors.black,
+                ),
+                title: Text(
+                  '${widget.urls.isEmpty ? 0 : index + 1}/${widget.urls.length}',
+                ),
+                actions: [
+                  IconButton(
+                    tooltip: s.t('imageSave'),
+                    onPressed:
+                        _saving || widget.urls.isEmpty || !_allowed
+                            ? null
+                            : _save,
+                    icon:
+                        _saving
+                            ? const SizedBox.square(
+                              dimension: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                            : const Icon(Icons.download_outlined),
+                  ),
+                  IconButton(
+                    tooltip: s.t('imageExternal'),
+                    icon: const Icon(Icons.open_in_new),
+                    onPressed:
+                        widget.urls.isEmpty || widget.allowed?.call() == false
+                            ? null
+                            : () async {
+                              try {
+                                await launchUrl(
+                                  Uri.parse(widget.urls[index]),
+                                  mode: LaunchMode.externalApplication,
+                                );
+                              } catch (_) {
+                                /* 关闭或外部程序不可用不改变图片状态。 */
+                              }
+                            },
+                  ),
+                ],
+              ),
       body:
           widget.urls.isEmpty || widget.allowed?.call() == false
               ? Center(
@@ -366,6 +377,13 @@ class _ImageViewerPageState extends State<ImageViewerPage>
                           },
                           child: GestureDetector(
                             behavior: HitTestBehavior.opaque,
+                            onTap:
+                                glass
+                                    ? () => setState(
+                                      () =>
+                                          _controlsVisible = !_controlsVisible,
+                                    )
+                                    : null,
                             onLongPress: _imageActions,
                             onSecondaryTap: _imageActions,
                             onDoubleTapDown: (d) => anchor = d.localPosition,
@@ -448,72 +466,72 @@ class _ImageViewerPageState extends State<ImageViewerPage>
                           ),
                         ),
                       ),
-                      Positioned(
-                        bottom: 16,
-                        left: 0,
-                        right: 0,
-                        child: Center(
-                          child: Material(
-                            color: const Color(0xee202020),
-                            borderRadius: BorderRadius.circular(32),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (widget.urls.length > 1)
+                      if (_controlsVisible || !glass)
+                        Positioned(
+                          bottom: 16 + MediaQuery.viewPaddingOf(context).bottom,
+                          left: 0,
+                          right: 0,
+                          child: Center(
+                            child: _ViewerToolbar(
+                              glass: glass,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (widget.urls.length > 1)
+                                    IconButton(
+                                      tooltip: s.t('previous'),
+                                      onPressed:
+                                          index > 0 ? () => _change(-1) : null,
+                                      icon: const Icon(Icons.chevron_left),
+                                    ),
                                   IconButton(
-                                    tooltip: s.t('previous'),
+                                    tooltip: s.t('imageZoomOut'),
                                     onPressed:
-                                        index > 0 ? () => _change(-1) : null,
-                                    icon: const Icon(Icons.chevron_left),
-                                  ),
-                                IconButton(
-                                  tooltip: s.t('imageZoomOut'),
-                                  onPressed:
-                                      () => _zoomTo(
-                                        zoom.scale / 1.4,
-                                        size.center(Offset.zero),
-                                      ),
-                                  icon: const Icon(Icons.remove),
-                                ),
-                                IconButton(
-                                  tooltip: s.t('imageFit'),
-                                  onPressed: _resetZoom,
-                                  icon: const Icon(Icons.fit_screen),
-                                ),
-                                ValueListenableBuilder<Matrix4>(
-                                  valueListenable: zoom,
-                                  builder:
-                                      (_, __, ___) => SizedBox(
-                                        width: 42,
-                                        child: Text(
-                                          '${(zoom.scale * 100).round()}%',
-                                          textAlign: TextAlign.center,
+                                        () => _zoomTo(
+                                          zoom.scale / 1.4,
+                                          size.center(Offset.zero),
                                         ),
-                                      ),
-                                ),
-                                IconButton(
-                                  tooltip: s.t('imageZoomIn'),
-                                  onPressed:
-                                      () => _zoomTo(
-                                        zoom.scale * 1.4,
-                                        size.center(Offset.zero),
-                                      ),
-                                  icon: const Icon(Icons.add),
-                                ),
-                                if (widget.urls.length > 1)
-                                  IconButton(
-                                    tooltip: s.t('next'),
-                                    onPressed:
-                                        index + 1 < widget.urls.length
-                                            ? () => _change(1)
-                                            : null,
-                                    icon: const Icon(Icons.chevron_right),
+                                    icon: const Icon(Icons.remove),
                                   ),
-                              ],
+                                  IconButton(
+                                    tooltip: s.t('imageFit'),
+                                    onPressed: _resetZoom,
+                                    icon: const Icon(Icons.fit_screen),
+                                  ),
+                                  ValueListenableBuilder<Matrix4>(
+                                    valueListenable: zoom,
+                                    builder:
+                                        (_, __, ___) => SizedBox(
+                                          width: 42,
+                                          child: Text(
+                                            '${(zoom.scale * 100).round()}%',
+                                            textAlign: TextAlign.center,
+                                          ),
+                                        ),
+                                  ),
+                                  IconButton(
+                                    tooltip: s.t('imageZoomIn'),
+                                    onPressed:
+                                        () => _zoomTo(
+                                          zoom.scale * 1.4,
+                                          size.center(Offset.zero),
+                                        ),
+                                    icon: const Icon(Icons.add),
+                                  ),
+                                  if (widget.urls.length > 1)
+                                    IconButton(
+                                      tooltip: s.t('next'),
+                                      onPressed:
+                                          index + 1 < widget.urls.length
+                                              ? () => _change(1)
+                                              : null,
+                                      icon: const Icon(Icons.chevron_right),
+                                    ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
-                      ),
                     ],
                   );
                 },
@@ -566,4 +584,22 @@ class _ImageViewerPageState extends State<ImageViewerPage>
       ),
     );
   }
+}
+
+class _ViewerToolbar extends StatelessWidget {
+  const _ViewerToolbar({required this.glass, required this.child});
+  final bool glass;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) =>
+      glass
+          ? IosGlassSurface(
+            tintOpacity: .36,
+            child: Material(type: MaterialType.transparency, child: child),
+          )
+          : Material(
+            color: const Color(0xee202020),
+            borderRadius: BorderRadius.circular(32),
+            child: child,
+          );
 }

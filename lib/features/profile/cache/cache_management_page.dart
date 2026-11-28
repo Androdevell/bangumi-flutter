@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../../app/visual_style.dart';
+import '../../../widgets/glass_page_bar.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../domain/models/cache_usage.dart';
 import '../../../widgets/common.dart';
@@ -96,7 +98,8 @@ class _CacheManagementPageState extends State<CacheManagementPage> {
             )
             .fold(0, (sum, e) => sum + e.bytes);
         return Scaffold(
-          appBar: AppBar(
+          extendBodyBehindAppBar: AppVisualStyle.glass(context),
+          appBar: GlassPageBar(
             title: Text(s.t('cacheManagement')),
             actions: [
               IconButton(
@@ -137,7 +140,10 @@ class _CacheManagementPageState extends State<CacheManagementPage> {
           body: ContentFrame(
             maxWidth: 840,
             child: ListView(
-              padding: const EdgeInsets.all(20),
+              padding: GlassPageBar.scrollPadding(
+                context,
+                const EdgeInsets.all(20),
+              ),
               children: [
                 SurfaceBlock(
                   child: Column(
@@ -155,6 +161,43 @@ class _CacheManagementPageState extends State<CacheManagementPage> {
                         style: Theme.of(context).textTheme.headlineLarge,
                       ),
                       const SizedBox(height: 8),
+                      if (disk > 0) ...[
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(4),
+                          child: SizedBox(
+                            height: 8,
+                            child: Row(
+                              children: [
+                                for (final usage in state.usage.where(
+                                  (e) =>
+                                      e.category != CacheCategory.memory &&
+                                      e.bytes > 0,
+                                ))
+                                  Expanded(
+                                    flex: (usage.bytes / disk * 1000)
+                                        .round()
+                                        .clamp(1, 1000),
+                                    child: ColoredBox(
+                                      color:
+                                          Color.lerp(
+                                            Theme.of(
+                                              context,
+                                            ).colorScheme.primary,
+                                            Theme.of(
+                                              context,
+                                            ).colorScheme.primaryContainer,
+                                            usage.category.index /
+                                                CacheCategory.values.length,
+                                          )!,
+                                      child: const SizedBox.expand(),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                      ],
                       Text(s.t('cachePreserved')),
                     ],
                   ),

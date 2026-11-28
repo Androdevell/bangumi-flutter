@@ -1,17 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'glass_sheet.dart';
 import '../core/text/emoji_catalog.dart';
 import '../core/media/rich_image_policy.dart';
 import '../core/network/app_image_cache.dart';
 import '../core/localization/app_localizations.dart';
 
-Future<String?> showEmojiPicker(BuildContext context) =>
-    showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (_) => const _EmojiPicker(),
-    );
+Future<String?> showEmojiPicker(BuildContext context) => showGlassSheet<String>(
+  context: context,
+  isScrollControlled: true,
+  builder: (_) => const _EmojiPicker(),
+);
 
 class _EmojiPicker extends StatefulWidget {
   const _EmojiPicker();

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../widgets/comment_entry_bar.dart';
+import '../../widgets/glass_page_bar.dart';
 import '../../data/bangumi_repository.dart';
 import '../../domain/repositories/private_message_repository.dart';
 import '../../core/network/api_client.dart';
@@ -83,7 +85,7 @@ class _PrivateMessagesPageState extends State<PrivateMessagesPage> {
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(
+      appBar: GlassPageBar(
         title: Text(s.t('privateMessages')),
         actions: [
           IconButton(
@@ -258,27 +260,23 @@ class _PrivateMessageThreadPageState extends State<PrivateMessageThreadPage> {
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(widget.title)),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: OutlinedButton.icon(
-            icon: const Icon(Icons.reply),
-            label: Text(s.t('reply')),
-            onPressed: () async {
-              await Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder:
-                      (_) => PrivateMessageComposePage(
-                        repository: widget.repository,
-                        threadPath: widget.path,
-                      ),
-                ),
-              );
-              _reset();
-            },
-          ),
-        ),
+      appBar: GlassPageBar(title: Text(widget.title)),
+      extendBody: CommentEntryBar.floats(context),
+      bottomNavigationBar: CommentEntryBar(
+        icon: Icons.reply,
+        label: s.t('reply'),
+        onTap: () async {
+          await Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder:
+                  (_) => PrivateMessageComposePage(
+                    repository: widget.repository,
+                    threadPath: widget.path,
+                  ),
+            ),
+          );
+          if (mounted) _reset();
+        },
       ),
       body: ContentFrame(
         maxWidth: 880,
@@ -293,7 +291,15 @@ class _PrivateMessageThreadPageState extends State<PrivateMessageThreadPage> {
               return const Center(child: CircularProgressIndicator());
             }
             return ListView.builder(
-              padding: const EdgeInsets.all(16),
+              padding: EdgeInsets.fromLTRB(
+                16,
+                16,
+                16,
+                16 +
+                    (CommentEntryBar.floats(context)
+                        ? MediaQuery.paddingOf(context).bottom
+                        : 0),
+              ),
               itemCount: snapshot.data!.length,
               itemBuilder: (context, i) {
                 final item = snapshot.data![i];
@@ -459,7 +465,7 @@ class _PrivateMessageComposePageState extends State<PrivateMessageComposePage> {
         }
       },
       child: Scaffold(
-        appBar: AppBar(title: Text(s.t('newMessage'))),
+        appBar: GlassPageBar(title: Text(s.t('newMessage'))),
         body: ContentFrame(
           maxWidth: 760,
           child: ListView(

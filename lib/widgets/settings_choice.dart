@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'glass_sheet.dart';
 import '../core/localization/app_localizations.dart';
 
 class SettingsChoiceTile extends StatelessWidget {
@@ -62,9 +63,8 @@ Future<String?> showSettingsChoice(
           (_) => Dialog(child: SizedBox(width: 520, height: 540, child: panel)),
     );
   }
-  return showModalBottomSheet<String>(
+  return showGlassSheet<String>(
     context: context,
-    showDragHandle: true,
     isScrollControlled: true,
     builder:
         (context) => SafeArea(

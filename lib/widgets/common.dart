@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
+import 'ios_navigation_glass.dart';
+import '../app/visual_style.dart';
 import '../app/app_motion.dart';
 import '../core/localization/app_localizations.dart';
-import '../app/visual_style.dart';
-import 'liquid_glass.dart';
 
 class ContentFrame extends StatelessWidget {
   const ContentFrame({
@@ -58,7 +58,13 @@ class PageHeader extends StatelessWidget {
             ],
           ),
         ),
-        ...actions,
+        if (actions.isNotEmpty && AppVisualStyle.glass(context))
+          IosGlassSurface(
+            radius: 24,
+            child: Row(mainAxisSize: MainAxisSize.min, children: actions),
+          )
+        else
+          ...actions,
       ],
     );
   }
@@ -135,20 +141,8 @@ class SurfaceBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    if (AppVisualStyle.glass(context)) {
-      return LiquidGlassSurface(child: Padding(padding: padding, child: child));
-    }
-    return Material(
-      elevation: 1,
-      shadowColor: scheme.shadow.withValues(alpha: 0.12),
-      surfaceTintColor: scheme.primary.withValues(alpha: 0.035),
-      color: scheme.surfaceContainerLowest,
+    return Card(
       clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: Theme.of(context).dividerColor),
-      ),
       child: Padding(padding: padding, child: child),
     );
   }
@@ -228,16 +222,36 @@ class NetworkErrorView extends StatelessWidget {
 }
 
 class EmptyView extends StatelessWidget {
-  const EmptyView({super.key, this.message = '暂无数据'});
+  const EmptyView({
+    super.key,
+    this.message = '暂无数据',
+    this.icon = Icons.inbox_outlined,
+  });
 
   final String message;
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
-        child: Text(message, style: Theme.of(context).textTheme.bodyMedium),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: 34,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+            const SizedBox(height: 10),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'glass_sheet.dart';
 import '../core/localization/app_localizations.dart';
 import '../core/subject_detail_models.dart';
 import '../core/episode_types.dart';
@@ -48,9 +49,8 @@ class EpisodeProgressPanel extends StatelessWidget {
   Future<void> _open(BuildContext context, SubjectEpisode episode) async {
     final strings = AppLocalizations.of(context);
     final session = controller.repository.scope;
-    final action = await showModalBottomSheet<_EpisodeAction>(
+    final action = await showGlassSheet<_EpisodeAction>(
       context: context,
-      showDragHandle: true,
       builder:
           (_) => SafeArea(
             child: SingleChildScrollView(

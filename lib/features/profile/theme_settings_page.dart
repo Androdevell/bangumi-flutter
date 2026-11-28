@@ -1,3 +1,5 @@
+import '../../app/visual_style.dart';
+import '../../widgets/glass_page_bar.dart';
 import '../../core/media/safe_image_thumbnail.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
@@ -107,7 +109,8 @@ class _ThemeSettingsPageState extends State<ThemeSettingsPage> {
             ? AppTheme.dark(seed: _draft.seed, style: _draft.style)
             : AppTheme.light(seed: _draft.seed, style: _draft.style);
     return Scaffold(
-      appBar: AppBar(title: Text(s.t('themeColors'))),
+      extendBodyBehindAppBar: AppVisualStyle.glass(context),
+      appBar: GlassPageBar(title: Text(s.t('themeColors'))),
       bottomNavigationBar: SafeArea(
         child: ContentFrame(
           shrinkWrap: true,
@@ -128,7 +131,10 @@ class _ThemeSettingsPageState extends State<ThemeSettingsPage> {
       body: ContentFrame(
         maxWidth: 780,
         child: ListView(
-          padding: const EdgeInsets.all(20),
+          padding: GlassPageBar.scrollPadding(
+            context,
+            const EdgeInsets.all(20),
+          ),
           children: [
             Text(
               s.t('interfaceStyle'),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 
 import '../auth/secure_vault.dart';
 import 'theme_preferences.dart';
@@ -58,7 +59,10 @@ class AppPreferences {
       iconStyle: iconStyle,
       thirdPartyPreviews: values[2] == 'true',
       reduceMotion: values[3] == 'true',
-      theme: ComposeThemePreferences.decode(values[4]),
+      theme:
+          values[4] == null && defaultTargetPlatform == TargetPlatform.iOS
+              ? const ComposeThemePreferences(style: InterfaceStyle.liquidGlass)
+              : ComposeThemePreferences.decode(values[4]),
       networkMode:
           values[5] == 'direct'
               ? WindowsNetworkMode.direct

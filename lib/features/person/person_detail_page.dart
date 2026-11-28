@@ -1,6 +1,8 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../../widgets/artwork_header.dart';
+import '../../widgets/glass_page_bar.dart';
 import '../../core/community_models.dart';
 import '../../core/network/api_client.dart';
 import '../../core/network/app_image_cache.dart';
@@ -51,7 +53,7 @@ class _PersonDetailPageState extends State<PersonDetailPage> {
       return DefaultTabController(
         length: 2,
         child: Scaffold(
-          appBar: AppBar(title: Text(data?.person.name ?? '制作人员详情')),
+          appBar: GlassPageBar(title: Text(data?.person.name ?? '制作人员详情')),
           body:
               snapshot.hasError
                   ? NetworkErrorView(
@@ -77,7 +79,10 @@ class _PersonDetailPageState extends State<PersonDetailPage> {
                                   _details = _load();
                                 }),
                           ),
-                          _PersonHeader(person: data.person),
+                          ArtworkHeader(
+                            imageUrl: data.person.imageUrl,
+                            child: _PersonHeader(person: data.person),
+                          ),
                           const TabBar(
                             tabs: [Tab(text: '详细资料'), Tab(text: '吐槽')],
                           ),

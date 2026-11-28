@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../app/visual_style.dart';
+import '../../widgets/glass_page_bar.dart';
 import '../../core/app_strings.dart';
 import '../../core/models.dart';
 import '../../core/paged_controller.dart';
@@ -77,6 +79,15 @@ class _BrowsePageState extends State<BrowsePage> {
     _subjects.reset();
   }
 
+  List<Widget> _typeChips() => [
+    for (var index = 0; index < _types.length; index++)
+      ChoiceChip(
+        label: Text(_types[index].$1),
+        selected: _type == index,
+        onSelected: (_) => _changeFilters(type: index),
+      ),
+  ];
+
   @override
   Widget build(BuildContext context) {
     final bottomInset = IosFloatingTabBody.bottomInsetOf(context);
@@ -134,18 +145,16 @@ class _BrowsePageState extends State<BrowsePage> {
                     SliverPadding(
                       padding: const EdgeInsets.fromLTRB(24, 16, 24, 12),
                       sliver: SliverToBoxAdapter(
-                        child: Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            for (var index = 0; index < _types.length; index++)
-                              ChoiceChip(
-                                label: Text(_types[index].$1),
-                                selected: _type == index,
-                                onSelected: (_) => _changeFilters(type: index),
-                              ),
-                          ],
-                        ),
+                        child:
+                            AppVisualStyle.glass(context)
+                                ? GlassFilterStrip(
+                                  child: Row(children: _typeChips()),
+                                )
+                                : Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  children: _typeChips(),
+                                ),
                       ),
                     ),
                     SliverPadding(

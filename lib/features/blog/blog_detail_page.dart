@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/glass_page_bar.dart';
 import '../../widgets/comment_entry_bar.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../core/localization/app_localizations.dart';
@@ -165,7 +166,7 @@ class _BlogDetailPageState extends State<BlogDetailPage> {
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(s.t('blogDetail'))),
+      appBar: GlassPageBar(title: Text(s.t('blogDetail'))),
       extendBody: CommentEntryBar.floats(context),
       bottomNavigationBar: CommentEntryBar(
         onTap: _editorOpen ? null : _compose,

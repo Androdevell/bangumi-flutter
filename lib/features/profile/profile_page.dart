@@ -1,6 +1,8 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'dart:io';
+import '../../app/visual_style.dart';
+import '../../widgets/glass_sheet.dart';
 import '../../app/app_links.dart';
 import '../notifications/notification_host.dart';
 import '../messages/private_messages_page.dart';
@@ -217,9 +219,8 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Future<void> _chooseLanguage() async {
-    final selected = await showModalBottomSheet<Locale>(
+    final selected = await showGlassSheet<Locale>(
       context: context,
-      showDragHandle: true,
       builder:
           (context) => SafeArea(
             child: Column(
@@ -249,9 +250,8 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Future<void> _chooseAppIcon() async {
-    final selected = await showModalBottomSheet<AppIconStyle>(
+    final selected = await showGlassSheet<AppIconStyle>(
       context: context,
-      showDragHandle: true,
       builder:
           (context) => SafeArea(
             child: Column(
@@ -444,9 +444,7 @@ class _ProfilePageState extends State<ProfilePage> {
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 10),
-            Wrap(
-              spacing: 10,
-              runSpacing: 10,
+            _Shortcuts(
               children: [
                 _Shortcut(
                   icon: Icons.bookmarks_outlined,
@@ -809,6 +807,28 @@ class _IconChoice extends StatelessWidget {
   );
 }
 
+class _Shortcuts extends StatelessWidget {
+  const _Shortcuts({required this.children});
+  final List<Widget> children;
+  @override
+  Widget build(BuildContext context) {
+    if (!AppVisualStyle.glass(context)) {
+      return Wrap(spacing: 10, runSpacing: 10, children: children);
+    }
+    return SurfaceBlock(
+      padding: EdgeInsets.zero,
+      child: Column(
+        children: [
+          for (final entry in children.indexed) ...[
+            if (entry.$1 > 0) const Divider(indent: 54, height: 1),
+            entry.$2,
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 class _Shortcut extends StatelessWidget {
   const _Shortcut({
     required this.icon,
@@ -822,6 +842,14 @@ class _Shortcut extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (AppVisualStyle.glass(context)) {
+      return ListTile(
+        leading: Icon(icon, color: Theme.of(context).colorScheme.primary),
+        title: Text(label),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: onTap,
+      );
+    }
     return SizedBox(
       width: 150,
       child: SurfaceBlock(

@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import '../../widgets/glass_page_bar.dart';
 import '../../core/localization/app_localizations.dart';
 
 import '../../core/auth/auth_models.dart';
@@ -131,7 +132,7 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('登录 Bangumi')),
+      appBar: GlassPageBar(title: const Text('登录 Bangumi')),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -171,10 +172,17 @@ class _LoginPageState extends State<LoginPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Icon(
-              Icons.account_circle_outlined,
-              size: 56,
-              color: Theme.of(context).colorScheme.primary,
+            Center(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: Image.asset(
+                  'assets/branding/app_icon_source.png',
+                  width: 64,
+                  height: 64,
+                  cacheWidth: 192,
+                  excludeFromSemantics: true,
+                ),
+              ),
             ),
             const SizedBox(height: 18),
             TextFormField(

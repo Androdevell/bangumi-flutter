@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../widgets/glass_page_bar.dart';
 import '../../core/localization/app_localizations.dart';
 import '../../core/update/app_update_service.dart';
 import '../../core/update/update_download_service.dart';
@@ -48,7 +49,7 @@ class _UpdatePageState extends State<UpdatePage> {
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(s.t('checkUpdate'))),
+      appBar: GlassPageBar(title: Text(s.t('checkUpdate'))),
       body: ContentFrame(
         maxWidth: 780,
         child: FutureBuilder(

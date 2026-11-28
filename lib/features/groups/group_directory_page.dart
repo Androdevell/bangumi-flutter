@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import '../../app/visual_style.dart';
+import '../../widgets/glass_page_bar.dart';
 import '../../core/network/app_image_cache.dart';
 import '../../core/localization/app_localizations.dart';
 import '../../data/bangumi_repository.dart';
@@ -208,7 +210,8 @@ class _GroupDetailPageState extends State<GroupDetailPage> {
         final state = _model.state;
         final group = state.group;
         return Scaffold(
-          appBar: AppBar(
+          extendBodyBehindAppBar: AppVisualStyle.glass(context),
+          appBar: GlassPageBar(
             title: Text(group?.title ?? strings.t('groupDirectory')),
           ),
           body: ContentFrame(
@@ -216,7 +219,10 @@ class _GroupDetailPageState extends State<GroupDetailPage> {
             child: RefreshIndicator(
               onRefresh: _model.refresh,
               child: ListView(
-                padding: const EdgeInsets.all(20),
+                padding: GlassPageBar.scrollPadding(
+                  context,
+                  const EdgeInsets.all(20),
+                ),
                 physics: const AlwaysScrollableScrollPhysics(),
                 children: [
                   if (state.loading || state.loadingDetail)

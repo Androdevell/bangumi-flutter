@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../../app/visual_style.dart';
+import '../../../widgets/glass_page_bar.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/network/api_client.dart';
 import '../../../domain/models/privacy_settings.dart';
@@ -87,7 +89,8 @@ class _PrivacyPageState extends State<PrivacyPage> {
               }
             },
             child: Scaffold(
-              appBar: AppBar(title: Text(s.t('privacy'))),
+              extendBodyBehindAppBar: AppVisualStyle.glass(context),
+              appBar: GlassPageBar(title: Text(s.t('privacy'))),
               bottomNavigationBar: SafeArea(
                 child: ContentFrame(
                   shrinkWrap: true,
@@ -160,7 +163,10 @@ class _PrivacyPageState extends State<PrivacyPage> {
               body: ContentFrame(
                 maxWidth: 760,
                 child: ListView(
-                  padding: const EdgeInsets.all(18),
+                  padding: GlassPageBar.scrollPadding(
+                    context,
+                    const EdgeInsets.all(18),
+                  ),
                   children: [
                     Text(s.t('privacyDescription')),
                     const SizedBox(height: 16),

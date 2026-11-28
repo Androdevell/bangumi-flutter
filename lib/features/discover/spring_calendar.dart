@@ -286,7 +286,7 @@ class SpringCalendarGrid extends StatelessWidget {
               mainAxisSpacing: 14,
               mainAxisExtent:
                   width * .78 +
-                  MediaQuery.textScalerOf(context).scale(16) * 3 +
+                  MediaQuery.textScalerOf(context).scale(16) * 4.3 +
                   2,
             ),
             itemCount: loading ? 6 : subjects.length,
@@ -322,7 +322,7 @@ class SpringCalendarGrid extends StatelessWidget {
                           Expanded(
                             child: Text(
                               subject.title,
-                              maxLines: 1,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: theme.textTheme.titleSmall?.copyWith(
                                 fontWeight: FontWeight.w700,

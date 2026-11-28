@@ -1,0 +1,104 @@
+import 'package:flutter/material.dart';
+
+import '../app/visual_style.dart';
+import 'ios_navigation_glass.dart';
+
+/// 二级页面共用的返回和操作控件。标题位于阅读层，操作浮在其上方。
+class GlassPageBar extends StatelessWidget implements PreferredSizeWidget {
+  const GlassPageBar({super.key, this.title, this.actions = const []});
+
+  final Widget? title;
+  final List<Widget> actions;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+
+  static EdgeInsets scrollPadding(BuildContext context, EdgeInsets padding) =>
+      AppVisualStyle.glass(context)
+          ? padding.copyWith(
+            top:
+                padding.top +
+                MediaQuery.viewPaddingOf(context).top +
+                kToolbarHeight,
+          )
+          : padding;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!AppVisualStyle.glass(context)) {
+      return AppBar(title: title, actions: actions);
+    }
+    final surface = Theme.of(context).colorScheme.surface;
+    final route = ModalRoute.of(context);
+    return AppBar(
+      automaticallyImplyLeading: false,
+      leading:
+          (route?.impliesAppBarDismissal ?? false)
+              ? Center(
+                child: IosGlassSurface(
+                  radius: 24,
+                  child:
+                      route is PageRoute && route.fullscreenDialog
+                          ? const CloseButton()
+                          : const BackButton(),
+                ),
+              )
+              : null,
+      title: title,
+      centerTitle: true,
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      flexibleSpace: IgnorePointer(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                surface,
+                surface.withValues(alpha: .92),
+                surface.withValues(alpha: .72),
+              ],
+              stops: const [0, .55, 1],
+            ),
+          ),
+        ),
+      ),
+      actions: [
+        if (actions.isNotEmpty)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: 8),
+            child: Center(
+              child: IosGlassSurface(
+                radius: 24,
+                child: Row(mainAxisSize: MainAxisSize.min, children: actions),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// 筛选项共享一个材质层，横向滚动时保持固定边界。
+class GlassFilterStrip extends StatelessWidget {
+  const GlassFilterStrip({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final scroll = SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: child,
+    );
+    return AppVisualStyle.glass(context)
+        ? IosGlassSurface(
+          radius: 24,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+            child: scroll,
+          ),
+        )
+        : scroll;
+  }
+}

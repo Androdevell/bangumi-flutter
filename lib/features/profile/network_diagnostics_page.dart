@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../app/visual_style.dart';
+import '../../widgets/glass_page_bar.dart';
 import '../../core/diagnostics/network_diagnostics.dart';
 import '../../core/localization/app_localizations.dart';
 import '../../widgets/common.dart';
@@ -52,11 +54,15 @@ class _NetworkDiagnosticsPageState extends State<NetworkDiagnosticsPage> {
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(s.t('networkDiagnostics'))),
+      extendBodyBehindAppBar: AppVisualStyle.glass(context),
+      appBar: GlassPageBar(title: Text(s.t('networkDiagnostics'))),
       body: ContentFrame(
         maxWidth: 760,
         child: ListView(
-          padding: const EdgeInsets.all(20),
+          padding: GlassPageBar.scrollPadding(
+            context,
+            const EdgeInsets.all(20),
+          ),
           children: [
             Text(s.t('networkExplanation')),
             const SizedBox(height: 16),

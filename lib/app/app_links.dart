@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../widgets/glass_page_bar.dart';
 import '../core/navigation/bangumi_link.dart';
 import '../core/models.dart';
 import '../core/subject_detail_models.dart';
@@ -196,7 +197,7 @@ class _EpisodeLinkPageState extends State<_EpisodeLinkPage> {
         );
       }
       return Scaffold(
-        appBar: AppBar(),
+        appBar: GlassPageBar(),
         body:
             snapshot.hasError
                 ? NetworkErrorView(

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../widgets/glass_sheet.dart';
 import '../../widgets/bangumi_rich_text.dart';
 
 const bangumiReactions = <String, String>{
@@ -20,9 +21,8 @@ const bangumiReactions = <String, String>{
 Future<String?> showReactionPicker(
   BuildContext context, {
   String? selectedValue,
-}) => showModalBottomSheet<String>(
+}) => showGlassSheet<String>(
   context: context,
-  showDragHandle: true,
   builder:
       (context) => SafeArea(
         child: Padding(

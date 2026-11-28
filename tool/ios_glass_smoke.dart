@@ -3,8 +3,9 @@ import 'dart:io';
 
 import 'package:bangumi_flutter/core/community_models.dart';
 import 'package:bangumi_flutter/data/bangumi_repository.dart';
-import 'package:bangumi_flutter/domain/use_cases/comment_submit_use_case.dart';
-import 'package:bangumi_flutter/features/community/comment_reading_page.dart';
+import 'package:bangumi_flutter/core/models.dart';
+import 'package:bangumi_flutter/core/subject_detail_models.dart';
+import 'package:bangumi_flutter/features/subject/subject_detail_page.dart';
 import 'package:bangumi_flutter/main.dart' as app;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -79,29 +80,27 @@ Future<void> main(List<String> args) async {
   }
 
   final context = _find(const ValueKey('ios-tab-2'))!;
-  final comments = List.generate(
-    12,
-    (i) => CommunityReply.fromJson({
-      'id': i + 1,
-      'user': {'username': 'preview', 'nickname': 'Bangumi'},
-      'content': '这一话的分镜很有意思，期待下一集。 · ${i + 1}',
-    }),
-  );
+  const repo = _CommentPreviewRepository();
   unawaited(
     Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder:
-            (_) => CommentReadingPage<List<CommunityReply>>(
-              repository: const _CommentPreviewRepository(),
-              title: '章节讨论',
-              target: const ComposeCommentTarget.episode(1, '第 1 话'),
-              load: () async => comments,
-              items: (items) => items,
-              onReact: (_, _) async {},
+            (_) => const SubjectDetailPage(
+              subject: _CommentPreviewRepository.subject,
+              heroTag: 'glass-smoke-subject',
+              repository: repo,
             ),
       ),
     ),
   );
+  const chapters = ValueKey('subject-tab-detail1');
+  await _waitFor(() async => _find(chapters) != null);
+  await capture('subject');
+  await _tap(chapters, pointer: 17);
+  const discussion = ValueKey('episode-discussion-1');
+  await _waitFor(() async => _find(discussion) != null);
+  await capture('chapters');
+  await _tap(discussion, pointer: 18);
   const entry = ValueKey('comment-entry');
   const input = ValueKey('comment-input');
   await _waitFor(() async => _scrollable('comments-scroll') != null);
@@ -112,6 +111,12 @@ Future<void> main(List<String> args) async {
   await Navigator.of(_find(input)!).maybePop();
   await _waitFor(() async => _find(input) == null);
   await capture('comment-closed');
+  await _waitFor(
+    () async =>
+        WidgetsBinding.instance.platformDispatcher.platformBrightness ==
+        Brightness.dark,
+  );
+  await capture('comment-dark');
 }
 
 Future<void> _tap(Key key, {required int pointer}) async {
@@ -133,6 +138,52 @@ Future<void> _tap(Key key, {required int pointer}) async {
 class _CommentPreviewRepository implements BangumiRepository {
   const _CommentPreviewRepository();
 
+  static const subject = Subject(
+    id: 1,
+    title: '春の回声',
+    originalTitle: '春のこだま',
+    type: 2,
+    airDate: '2026-04-09',
+    episodes: 12,
+    summary: '春季开学的第一天，她在放学后的车站听见了熟悉的旋律。',
+  );
+  @override
+  Future<SubjectDetailData> fetchSubjectDetails(int id) async =>
+      SubjectDetailData(
+        subject: subject,
+        infobox: const [],
+        tags: const [],
+        ratingDistribution: const [],
+        collectionCounts: const {},
+        previews: const [],
+        comments: const [],
+        characters: const [],
+        staffs: const [],
+        relations: const [],
+        indexes: const [],
+        reviews: const [],
+        topics: const [],
+        episodes: List.generate(
+          12,
+          (i) => SubjectEpisode.fromJson({
+            'id': i + 1,
+            'sort': i + 1,
+            'name_cn': i == 0 ? '放学后的站台' : '第 ${i + 1} 话',
+            'comment': 12,
+            'duration': '24 分钟',
+          }),
+        ),
+      );
+  @override
+  Future<List<CommunityReply>> fetchEpisodeComments(int episodeId) async =>
+      List.generate(
+        12,
+        (i) => CommunityReply.fromJson({
+          'id': i + 1,
+          'user': {'username': 'preview', 'nickname': 'Bangumi'},
+          'content': '这一话的分镜很有意思，期待下一集。 · ${i + 1}',
+        }),
+      );
   @override
   bool get isLoggedIn => true;
 

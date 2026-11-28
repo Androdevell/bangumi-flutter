@@ -1,6 +1,8 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../../widgets/artwork_header.dart';
+import '../../widgets/glass_page_bar.dart';
 import '../../core/community_models.dart';
 import '../../core/network/app_image_cache.dart';
 import '../../core/network/api_client.dart';
@@ -77,7 +79,7 @@ class _CharacterDetailPageState extends State<CharacterDetailPage> {
       return DefaultTabController(
         length: 5,
         child: Scaffold(
-          appBar: AppBar(
+          appBar: GlassPageBar(
             title: Text(data?.character.name ?? '角色详情'),
             actions: [
               if (data != null)
@@ -120,7 +122,10 @@ class _CharacterDetailPageState extends State<CharacterDetailPage> {
                                   _details = _load();
                                 }),
                           ),
-                          _CharacterHeader(character: data.character),
+                          ArtworkHeader(
+                            imageUrl: data.character.imageUrl,
+                            child: _CharacterHeader(character: data.character),
+                          ),
                           const TabBar(
                             isScrollable: true,
                             tabAlignment: TabAlignment.start,

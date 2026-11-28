@@ -19,8 +19,14 @@ abstract final class AppTheme {
     final scheme = ColorScheme.fromSeed(
       seedColor: _brand,
       brightness: Brightness.light,
-      primary: _brand,
-      surface: const Color(0xFFFFF9FB),
+      primary:
+          style == InterfaceStyle.liquidGlass
+              ? const Color(0xFFA83058)
+              : _brand,
+      surface:
+          style == InterfaceStyle.liquidGlass
+              ? const Color(0xFFFCFAF9)
+              : const Color(0xFFFFF9FB),
       surfaceContainerLowest: Colors.white,
     );
     return _build(scheme, style);
@@ -65,7 +71,7 @@ abstract final class AppTheme {
           .copyWith(
             headlineMedium: TextStyle(
               color: scheme.onSurface,
-              fontSize: 28,
+              fontSize: glass ? 34 : 28,
               fontWeight: FontWeight.w700,
               letterSpacing: 0,
             ),
@@ -82,28 +88,60 @@ abstract final class AppTheme {
               letterSpacing: 0,
             ),
             bodyMedium: TextStyle(
-              color: scheme.onSurfaceVariant,
-              fontSize: 14,
+              color: glass ? scheme.onSurface : scheme.onSurfaceVariant,
+              fontSize: glass ? 16 : 14,
               height: 1.45,
               letterSpacing: 0,
             ),
           ),
       cardTheme: CardThemeData(
-        elevation: 1,
+        elevation: glass ? 0 : 1,
         shadowColor: scheme.shadow.withValues(alpha: 0.16),
         surfaceTintColor: scheme.primary.withValues(alpha: 0.035),
         margin: EdgeInsets.zero,
-        color:
-            glass
-                ? scheme.surface.withValues(alpha: .86)
-                : scheme.surfaceContainerLowest,
+        color: scheme.surfaceContainerLowest,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(glass ? 24 : 16),
+          borderRadius: BorderRadius.circular(glass ? 20 : 16),
           side: BorderSide(
             color: scheme.outlineVariant.withValues(alpha: 0.55),
           ),
         ),
       ),
+      tabBarTheme:
+          glass
+              ? TabBarThemeData(
+                indicatorColor: scheme.primary,
+                labelColor: scheme.primary,
+                unselectedLabelColor: scheme.onSurfaceVariant,
+                labelStyle: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                ),
+                dividerColor: scheme.outlineVariant.withValues(alpha: .5),
+              )
+              : null,
+      chipTheme:
+          glass
+              ? ChipThemeData(
+                shape: const StadiumBorder(),
+                side: BorderSide.none,
+                backgroundColor: scheme.surfaceContainerLow,
+                selectedColor: scheme.primaryContainer,
+                showCheckmark: true,
+              )
+              : null,
+      segmentedButtonTheme:
+          glass
+              ? SegmentedButtonThemeData(
+                style: SegmentedButton.styleFrom(
+                  backgroundColor: Colors.transparent,
+                  selectedBackgroundColor: scheme.primaryContainer,
+                  selectedForegroundColor: scheme.onPrimaryContainer,
+                  side: BorderSide.none,
+                  minimumSize: const Size(44, 44),
+                ),
+              )
+              : null,
       navigationBarTheme: NavigationBarThemeData(
         height: 70,
         elevation: glass ? 0 : 2,
@@ -139,15 +177,13 @@ abstract final class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor:
-            glass
-                ? scheme.surface.withValues(alpha: .62)
-                : scheme.surfaceContainerLow,
+            glass ? scheme.surfaceContainerLowest : scheme.surfaceContainerLow,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(glass ? 28 : 14),
+          borderRadius: BorderRadius.circular(glass ? 16 : 14),
           borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(glass ? 28 : 14),
+          borderRadius: BorderRadius.circular(glass ? 16 : 14),
           borderSide: BorderSide(
             color: scheme.outlineVariant.withValues(alpha: 0.45),
           ),

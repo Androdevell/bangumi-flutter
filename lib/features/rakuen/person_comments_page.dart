@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../widgets/glass_page_bar.dart';
 import '../../core/community_models.dart';
 import '../../core/models.dart';
 import '../../core/network/api_client.dart';
@@ -43,7 +44,7 @@ class _PersonCommentsPageState extends State<PersonCommentsPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(widget.topic.title)),
+    appBar: GlassPageBar(title: Text(widget.topic.title)),
     body: FutureBuilder<List<CommunityReply>>(
       future: _comments,
       builder: (context, snapshot) {

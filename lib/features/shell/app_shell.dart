@@ -1,3 +1,4 @@
+import '../../app/app_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -349,7 +350,7 @@ class _IosFloatingNavigation extends StatelessWidget {
           message: destination.label,
           child: IosGlassTapTarget(
             color:
-                selected
+                selected && index == browseIndex
                     ? colors.primaryContainer.withAlpha(nativeGlass ? 102 : 205)
                     : Colors.transparent,
             borderRadius: shape,
@@ -402,13 +403,45 @@ class _IosFloatingNavigation extends StatelessWidget {
             child: _surface(
               Padding(
                 padding: const EdgeInsets.all(4),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (var index = 0; index < destinations.length; index++)
-                      if (index != browseIndex)
-                        Expanded(child: _button(context, index)),
-                  ],
+                child: LayoutBuilder(
+                  builder: (context, bounds) {
+                    final mainTabs = [
+                      for (var i = 0; i < destinations.length; i++)
+                        if (i != browseIndex) i,
+                    ];
+                    final active = mainTabs.indexOf(selectedIndex);
+                    final width = bounds.maxWidth / mainTabs.length;
+                    return Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        if (active >= 0)
+                          AnimatedPositionedDirectional(
+                            start: active * width,
+                            top: 0,
+                            bottom: 0,
+                            width: width,
+                            duration: AppMotionPolicy.duration(context, 220),
+                            curve: Curves.easeOutCubic,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(height / 2),
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .primaryContainer
+                                    .withAlpha(nativeGlass ? 145 : 215),
+                              ),
+                            ),
+                          ),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            for (final index in mainTabs)
+                              Expanded(child: _button(context, index)),
+                          ],
+                        ),
+                      ],
+                    );
+                  },
                 ),
               ),
             ),
