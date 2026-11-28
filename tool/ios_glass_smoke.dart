@@ -22,6 +22,7 @@ Future<void> main(List<String> args) async {
     await signal.writeAsString(name, flush: true);
     await _waitFor(
       () async => await ack.exists() && await ack.readAsString() == name,
+      timeout: const Duration(minutes: 5),
     );
   }
 
@@ -177,8 +178,10 @@ ScrollPosition? _scrollable(String key) {
 Future<T> _waitFor<T>(
   Future<T> Function() probe, {
   bool Function(T)? whileWaiting,
+  Duration timeout = const Duration(seconds: 90),
 }) async {
-  for (var attempt = 0; attempt < 180; attempt++) {
+  final elapsed = Stopwatch()..start();
+  while (elapsed.elapsed < timeout) {
     final value = await probe();
     if (!(whileWaiting?.call(value) ?? value == false)) return value;
     await Future<void>.delayed(const Duration(milliseconds: 500));

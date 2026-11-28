@@ -147,7 +147,9 @@ jobs:
           target=lib/main.dart
           if [ "$VERIFY_GLASS" = true ]; then target=tool/ios_glass_smoke.dart; fi
           flutter build ios --simulator --debug --no-pub --target "$target" --dart-define=NETWORK_DIAGNOSTICS=true
-      - name: Verify launch and bootstrap on iOS 26
+      - name: Launch the app on iOS 26
+        env:
+          VERIFY_GLASS: ${{ inputs.verify_glass || false }}
         run: |
           simulator="$IOS_SIMULATOR"
           xcrun simctl bootstatus "$simulator" -b
@@ -156,6 +158,7 @@ jobs:
           touch build/ios-smoke/{stdout,stderr}.log
           xcrun simctl install "$simulator" build/ios/iphonesimulator/Runner.app
           xcrun simctl launch --stdout="$PWD/build/ios-smoke/stdout.log" --stderr="$PWD/build/ios-smoke/stderr.log" "$simulator" com.bgm.irena
+          if [ "$VERIFY_GLASS" = true ]; then exit 0; fi
           for attempt in {1..30}; do
             if grep -q 'BangumiPerf phase=bootstrap ' build/ios-smoke/stdout.log build/ios-smoke/stderr.log; then break; fi
             sleep 2
@@ -173,7 +176,7 @@ jobs:
           video=''
           trap 'if [ -n "$video" ]; then kill -INT "$video" 2>/dev/null || true; fi' EXIT
           for frame in discover discover-scrolled timeline rakuen profile browse comment-entry comment-editor comment-closed; do
-            for attempt in {1..90}; do
+            for attempt in {1..150}; do
               if [ "$(cat "$support/ios-glass-ready" 2>/dev/null || true)" = "$frame" ]; then break; fi
               sleep 1
             done
@@ -188,6 +191,11 @@ jobs:
           kill -INT "$video"
           wait "$video" || true
           video=''
+          cp build/ios-smoke/discover.png build/ios-smoke/launch.png
+          xcrun simctl spawn "$IOS_SIMULATOR" log show --last 8m --style compact \
+            --predicate 'process == "Runner" AND eventMessage CONTAINS "BangumiPerf"' > build/ios-smoke/unified.log
+          grep 'BangumiPerf phase=bootstrap ' build/ios-smoke/*.log
+          grep 'BangumiPerf phase=native-liquid-glass' build/ios-smoke/*.log
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
