@@ -12,6 +12,10 @@ on:
         description: Run only the simulator check
         type: boolean
         default: false
+      with_oauth:
+        description: Build an encrypted iPhone package with the configured Bangumi OAuth app
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
@@ -52,10 +56,51 @@ jobs:
           flutter pub get --enforce-lockfile
       - name: Build unsigned iPhone package
         if: ${{ !inputs.simulator_only }}
+        shell: bash
+        env:
+          WITH_OAUTH: ${{ inputs.with_oauth || false }}
+          IOS_OAUTH_BUILD: ${{ inputs.with_oauth && secrets.IOS_OAUTH_BUILD || '' }}
         run: |
-          flutter build ios --release --no-codesign --no-pub
+          defines=()
+          config_dir=''
+          if [ "$WITH_OAUTH" = true ]; then
+            umask 077
+            config_dir=$(mktemp -d "$RUNNER_TEMP/oauth.XXXXXX")
+            trap 'rm -f "$config_dir/defines.json" "$config_dir/delivery-key"; rmdir "$config_dir"' EXIT
+            python3 - "$config_dir" <<'PY'
+          import base64, json, os, pathlib, re, sys
+          root = pathlib.Path(sys.argv[1])
+          try:
+              config = json.loads(os.environ['IOS_OAUTH_BUILD'])
+              defines = {key: config[key] for key in ('BGM_OAUTH_APP_ID', 'BGM_OAUTH_APP_SECRET')}
+              password = config['artifact_password']
+              assert all(isinstance(value, str) and re.fullmatch(r'[^\s]+', value) for value in defines.values())
+              assert re.fullmatch(r'[0-9a-f]{64}', password)
+          except (AssertionError, KeyError, TypeError, ValueError):
+              sys.exit('Invalid or missing IOS_OAUTH_BUILD secret')
+          (root / 'defines.json').write_text(json.dumps(defines), encoding='utf-8')
+          (root / 'delivery-key').write_text(password, encoding='ascii')
+          for key, value in defines.items():
+              print(f'::add-mask::{value}')
+              encoded = base64.b64encode(f'{key}={value}'.encode('utf-8')).decode('ascii')
+              print(f'::add-mask::{encoded}')
+          PY
+            unset IOS_OAUTH_BUILD
+            defines+=("--dart-define-from-file=$config_dir/defines.json")
+          fi
+          flutter build ios --release --no-codesign --no-pub "${defines[@]}"
           app=build/ios/iphoneos/Runner.app
           test -f "$app/Frameworks/App.framework/App"
+          if [ "$WITH_OAUTH" = true ]; then
+            python3 - "$app/Frameworks/App.framework/App" "$config_dir/defines.json" <<'PY'
+          import json, pathlib, sys
+          snapshot = pathlib.Path(sys.argv[1]).read_bytes()
+          config = json.loads(pathlib.Path(sys.argv[2]).read_text(encoding='utf-8'))
+          if not all(value.encode('utf-8') in snapshot for value in config.values()):
+              sys.exit('OAuth configuration is missing from the app build')
+          print('Bangumi OAuth build configuration verified')
+          PY
+          fi
           /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist"
           test "$(lipo -archs "$app/Runner")" = arm64
           mkdir -p build/ios-output/Payload
@@ -64,13 +109,24 @@ jobs:
           cd build/ios-output
           ditto -c -k --keepParent Payload "bangumi-$version-ios-arm64-unsigned.ipa"
           shasum -a 256 ./*.ipa > SHA256SUMS
+          if [ "$WITH_OAUTH" = true ]; then
+            tar -cf - ./*.ipa SHA256SUMS | openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 \
+              -pass "file:$config_dir/delivery-key" -out "bangumi-$version-ios-oauth.tar.enc"
+          fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: ${{ !inputs.simulator_only }}
+        if: ${{ !inputs.simulator_only && !inputs.with_oauth }}
         with:
           name: ios-arm64-unsigned
           path: |
             build/ios-output/*.ipa
             build/ios-output/SHA256SUMS
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: ${{ !inputs.simulator_only && inputs.with_oauth }}
+        with:
+          name: ios-arm64-oauth-encrypted
+          path: build/ios-output/*.tar.enc
+          retention-days: 3
           if-no-files-found: error
       - name: Start iOS 26 Simulator
         run: |

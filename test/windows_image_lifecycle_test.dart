@@ -155,6 +155,41 @@ void main() {
     );
   });
 
+  test(
+    'oversized preview is cached at the new size and export keeps its bytes',
+    () async {
+      final original = Uint8List.fromList(png);
+      final header = ByteData.sublistView(original);
+      header.setUint32(16, 4000);
+      header.setUint32(20, 3000);
+      var resizeCalls = 0;
+      final service = SafeImageFileService(
+        MockClient((_) async => http.Response.bytes(original, 200)),
+        files: ImageTransferFiles(directory: root),
+        lookup: (_) async => [InternetAddress('8.8.8.8')],
+        resizeOversized: (file, format) async {
+          resizeCalls++;
+          expect(format, 'png');
+          await file.writeAsBytes([...png, 0]);
+          return true;
+        },
+      );
+      const url = 'https://lain.bgm.tv/large.png';
+      final preview = await service.get(url);
+      expect(preview.contentLength, png.length + 1);
+      expect(await preview.content.expand((chunk) => chunk).toList(), [
+        ...png,
+        0,
+      ]);
+      expect(
+        await service.withOriginal(url, (file) => file.readAsBytes()),
+        original,
+      );
+      expect(resizeCalls, 1);
+      expect(await root.list().toList(), isEmpty);
+    },
+  );
+
   test('strict PNG magic and signed BMP dimensions', () {
     final invalid = Uint8List(40)..setRange(0, 4, [137, 80, 78, 71]);
     expect(hasImageMagic(invalid), false);

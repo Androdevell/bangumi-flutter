@@ -196,21 +196,29 @@ class _AppShellState extends State<AppShell> {
                 Platform.isIOS &&
                 !MediaQuery.highContrastOf(context) &&
                 !AppMotionPolicy.reduce(context);
-            final navigation = NavigationBar(
-              backgroundColor: floating ? Colors.transparent : null,
-              surfaceTintColor: floating ? Colors.transparent : null,
-              elevation: floating ? 0 : null,
-              selectedIndex: _selectedIndex,
-              onDestinationSelected: _select,
-              destinations: [
-                for (final item in destinations)
-                  NavigationDestination(
-                    icon: Icon(item.icon),
-                    selectedIcon: Icon(item.selectedIcon),
-                    label: item.label,
-                  ),
-              ],
-            );
+            final navigation =
+                ios
+                    ? _IosFloatingNavigation(
+                      destinations: destinations,
+                      selectedIndex: _selectedIndex,
+                      nativeGlass: nativeGlass,
+                      onSelected: _select,
+                    )
+                    : NavigationBar(
+                      backgroundColor: floating ? Colors.transparent : null,
+                      surfaceTintColor: floating ? Colors.transparent : null,
+                      elevation: floating ? 0 : null,
+                      selectedIndex: _selectedIndex,
+                      onDestinationSelected: _select,
+                      destinations: [
+                        for (final item in destinations)
+                          NavigationDestination(
+                            icon: Icon(item.icon),
+                            selectedIcon: Icon(item.selectedIcon),
+                            label: item.label,
+                          ),
+                      ],
+                    );
             return Scaffold(
               extendBody: floating,
               body: content,
@@ -224,8 +232,8 @@ class _AppShellState extends State<AppShell> {
                           child: ConstrainedBox(
                             constraints: const BoxConstraints(maxWidth: 640),
                             child:
-                                nativeGlass
-                                    ? IosNavigationGlass(child: navigation)
+                                ios
+                                    ? navigation
                                     : LiquidGlassSurface(
                                       blur: true,
                                       radius: 32,
@@ -297,6 +305,123 @@ class _AppShellState extends State<AppShell> {
       ),
     );
   }
+}
+
+class _IosFloatingNavigation extends StatelessWidget {
+  const _IosFloatingNavigation({
+    required this.destinations,
+    required this.selectedIndex,
+    required this.onSelected,
+    required this.nativeGlass,
+  });
+
+  final List<_AppDestination> destinations;
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+  final bool nativeGlass;
+  static const browseIndex = 2;
+  static const height = 64.0;
+
+  Widget _surface(Widget child) =>
+      nativeGlass
+          ? IosNavigationGlass(child: child)
+          : LiquidGlassSurface(blur: true, radius: height / 2, child: child);
+
+  Widget _button(BuildContext context, int index) {
+    final destination = destinations[index];
+    final selected = selectedIndex == index;
+    final colors = Theme.of(context).colorScheme;
+    final ink = selected ? colors.onPrimaryContainer : colors.onSurface;
+    final shape = BorderRadius.circular(height / 2);
+    return Semantics(
+      label: destination.label,
+      selected: selected,
+      button: true,
+      onTap: () => onSelected(index),
+      child: ExcludeSemantics(
+        child: Tooltip(
+          message: destination.label,
+          child: Material(
+            color: selected ? colors.primaryContainer : Colors.transparent,
+            borderRadius: shape,
+            child: InkWell(
+              borderRadius: shape,
+              onTap: () => onSelected(index),
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      selected ? destination.selectedIcon : destination.icon,
+                      size: 23,
+                      color: ink,
+                    ),
+                    const SizedBox(height: 3),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 3),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          destination.label,
+                          maxLines: 1,
+                          style: Theme.of(
+                            context,
+                          ).textTheme.labelSmall?.copyWith(
+                            color: ink,
+                            fontWeight:
+                                selected ? FontWeight.w700 : FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: height,
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: KeyedSubtree(
+            key: const ValueKey('ios-navigation-main'),
+            child: _surface(
+              Padding(
+                padding: const EdgeInsets.all(4),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var index = 0; index < destinations.length; index++)
+                      if (index != browseIndex)
+                        Expanded(child: _button(context, index)),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        SizedBox(
+          key: const ValueKey('ios-navigation-browse'),
+          width: height,
+          child: _surface(
+            Padding(
+              padding: const EdgeInsets.all(4),
+              child: _button(context, browseIndex),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _RailSurface extends StatelessWidget {

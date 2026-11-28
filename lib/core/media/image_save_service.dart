@@ -8,9 +8,9 @@ class ImageSaveService {
   ImageSaveService({
     Future<File> Function(String)? fetch,
     Future<bool> Function(File, String, String)? export,
-  }) : _fetch = fetch ?? AppImageCache.manager.getSingleFile,
+  }) : _fetch = fetch,
        _export = export;
-  final Future<File> Function(String) _fetch;
+  final Future<File> Function(String)? _fetch;
   final Future<bool> Function(File, String, String)? _export;
   static const channel = MethodChannel('com.bgm.irena/media');
 
@@ -42,7 +42,13 @@ class ImageSaveService {
   /// 权限在下载完成和文件选择结束后再次检查，关闭第三方图片后不继续导出。
   Future<bool> save(String url, {required bool Function() allowed}) async {
     if (!allowed()) return false;
-    final file = await _fetch(url);
+    final fetch = _fetch;
+    return fetch == null
+        ? AppImageCache.withOriginal(url, (file) => _save(file, allowed))
+        : _save(await fetch(url), allowed);
+  }
+
+  Future<bool> _save(File file, bool Function() allowed) async {
     if (!allowed()) return false;
     final length = await file.length();
     if (length == 0 || length > 20 * 1024 * 1024) {

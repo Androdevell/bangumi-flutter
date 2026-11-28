@@ -1,6 +1,7 @@
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'dart:io';
 import 'android_image_file_service.dart';
@@ -17,6 +18,7 @@ abstract final class AppImageCache {
   static SafeImageFileService? _fileService;
   static ManagedImageFileSystem? _fileSystem;
   static const _cacheKey = 'bangumiImageCacheV2';
+  static const _media = MethodChannel('com.bgm.irena/media');
 
   static BaseCacheManager get manager => _manager ??= DefaultCacheManager();
 
@@ -38,6 +40,7 @@ abstract final class AppImageCache {
             ? AndroidImageFileService()
             : SafeImageFileService(
               client,
+              resizeOversized: Platform.isIOS ? _resizeIosImage : null,
               lookup:
                   Platform.isIOS ||
                           (Platform.isWindows &&
@@ -58,6 +61,24 @@ abstract final class AppImageCache {
         fileService: service,
       ),
     );
+  }
+
+  static Future<bool> _resizeIosImage(File file, String format) async =>
+      await _media.invokeMethod<bool>('resizeImage', {
+        'path': file.path,
+        'format': format,
+      }) ??
+      false;
+
+  static Future<T> withOriginal<T>(
+    String url,
+    Future<T> Function(File) use,
+  ) async {
+    final service = _fileService;
+    if (Platform.isIOS && service != null) {
+      return service.withOriginal(url, use);
+    }
+    return use(await manager.getSingleFile(url));
   }
 
   static Future<int> diskUsageBytes() async {

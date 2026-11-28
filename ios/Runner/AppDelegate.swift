@@ -1,10 +1,13 @@
 import Flutter
+import ImageIO
 import Security
 import UIKit
+import UniformTypeIdentifiers
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, UIDocumentPickerDelegate {
   private let vaultQueue = DispatchQueue(label: "com.bgm.irena.keychain")
+  private let imageQueue = DispatchQueue(label: "com.bgm.irena.image-preview", qos: .userInitiated)
   private var export: (directory: URL, result: FlutterResult)?
   private var links: FlutterMethodChannel?
   private var pendingLink: String?
@@ -58,9 +61,22 @@ import UIKit
       }
     FlutterMethodChannel(name: "com.bgm.irena/media", binaryMessenger: messenger)
       .setMethodCallHandler { [weak self, weak controller] call, result in
-        guard call.method == "saveImage" else { result(FlutterMethodNotImplemented); return }
-        guard let self = self, let controller = controller else { result(false); return }
-        self.exportImage(call, from: controller, result: result)
+        guard let self = self else { result(false); return }
+        switch call.method {
+        case "saveImage":
+          guard let controller = controller else { result(false); return }
+          self.exportImage(call, from: controller, result: result)
+        case "resizeImage":
+          guard let args = call.arguments as? [String: Any],
+                let path = args["path"] as? String, let format = args["format"] as? String
+          else { result(false); return }
+          self.imageQueue.async {
+            let resized = Self.resizeImage(at: path, format: format)
+            DispatchQueue.main.async { result(resized) }
+          }
+        default:
+          result(FlutterMethodNotImplemented)
+        }
       }
     let links = FlutterMethodChannel(name: "com.bgm.irena/links", binaryMessenger: messenger)
     links.setMethodCallHandler { [weak self] call, result in
@@ -95,6 +111,64 @@ import UIKit
     return value
   }
 
+  private static let maxImageBytes = 20 * 1024 * 1024
+
+  private static func imageCacheDirectory(_ name: String) -> URL? {
+    FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?
+      .appendingPathComponent("bangumi-cache-v1/\(name)", isDirectory: true)
+      .resolvingSymlinksInPath()
+  }
+
+  private static func isImageTransfer(_ file: URL) -> Bool {
+    let folder = file.deletingLastPathComponent()
+    return file.lastPathComponent == "image.part" &&
+      folder.lastPathComponent.hasPrefix("transfer-") &&
+      folder.deletingLastPathComponent().path == imageCacheDirectory("transfers")?.path
+  }
+
+  private static func isBoundedImageFile(_ file: URL) -> Bool {
+    guard let info = try? file.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]),
+          info.isRegularFile == true, let size = info.fileSize else { return false }
+    return (1...maxImageBytes).contains(size)
+  }
+
+  /// 在后台生成单帧 PNG/JPEG 缩略图，保持透明度和 EXIF 方向。
+  private static func resizeImage(at path: String, format: String) -> Bool {
+    let file = URL(fileURLWithPath: path).resolvingSymlinksInPath()
+    guard ["jpeg", "png"].contains(format), isImageTransfer(file), isBoundedImageFile(file)
+    else { return false }
+    let type = (format == "jpeg" ? UTType.jpeg.identifier : UTType.png.identifier) as CFString
+    let options = [kCGImageSourceShouldCache: false] as CFDictionary
+    guard let source = CGImageSourceCreateWithURL(file as CFURL, options),
+          let sourceType = CGImageSourceGetType(source), CFEqual(sourceType, type),
+          CGImageSourceGetCount(source) == 1,
+          let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, options) as? [CFString: Any],
+          let width = (properties[kCGImagePropertyPixelWidth] as? NSNumber)?.intValue,
+          let height = (properties[kCGImagePropertyPixelHeight] as? NSNumber)?.intValue,
+          (1...12288).contains(width), (1...12288).contains(height), width * height <= 48 * 1024 * 1024
+    else { return false }
+    let thumbnailOptions: [CFString: Any] = [
+      kCGImageSourceCreateThumbnailFromImageAlways: true,
+      kCGImageSourceCreateThumbnailWithTransform: true,
+      kCGImageSourceThumbnailMaxPixelSize: 2048,
+    ]
+    let data = NSMutableData()
+    guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, thumbnailOptions as CFDictionary),
+          let destination = CGImageDestinationCreateWithData(data, type, 1, nil)
+    else { return false }
+    let encoding = format == "jpeg" ? [kCGImageDestinationLossyCompressionQuality: 0.88] as CFDictionary : nil
+    CGImageDestinationAddImage(destination, image, encoding)
+    guard CGImageDestinationFinalize(destination), (1...maxImageBytes).contains(data.length) else {
+      return false
+    }
+    do {
+      try (data as Data).write(to: file, options: .atomic)
+      return true
+    } catch {
+      return false
+    }
+  }
+
   /// 使用文件选择器导出原始字节，离开选择器时清除应用临时副本。
   private func exportImage(_ call: FlutterMethodCall, from controller: UIViewController,
                            result: @escaping FlutterResult) {
@@ -105,12 +179,8 @@ import UIKit
     let files = FileManager.default
     let source = URL(fileURLWithPath: path).resolvingSymlinksInPath()
     let temporary = files.temporaryDirectory.resolvingSymlinksInPath()
-    let images = files.urls(for: .cachesDirectory, in: .userDomainMask).first?
-      .appendingPathComponent("bangumi-cache-v1/images", isDirectory: true)
-      .resolvingSymlinksInPath()
-    guard let images = images, source.deletingLastPathComponent().path == images.path,
-          let info = try? source.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]),
-          info.isRegularFile == true, let size = info.fileSize, (1...20 * 1024 * 1024).contains(size)
+    guard source.deletingLastPathComponent().path == Self.imageCacheDirectory("images")?.path ||
+            Self.isImageTransfer(source), Self.isBoundedImageFile(source)
     else { result(false); return }
     let folder = temporary.appendingPathComponent(UUID().uuidString, isDirectory: true)
     let copy = folder.appendingPathComponent(name)

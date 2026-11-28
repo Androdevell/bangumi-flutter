@@ -18,16 +18,19 @@ class SafeImageFileService extends FileService {
     ImageTransferFiles? files,
     ImageDiagnostics? diagnostics,
     DateTime Function()? clock,
+    Future<bool> Function(File, String)? resizeOversized,
   }) : lookup = lookup ?? InternetAddress.lookup,
        _files = files ?? ImageTransferFiles(),
        diagnostics = diagnostics ?? ImageDiagnostics.instance,
-       _clock = clock ?? DateTime.now;
+       _clock = clock ?? DateTime.now,
+       _resizeOversized = resizeOversized;
   final http.Client client;
   final Future<List<InternetAddress>> Function(String) lookup;
   static const maxBytes = 20 * 1024 * 1024;
   final ImageTransferFiles _files;
   final ImageDiagnostics diagnostics;
   final DateTime Function() _clock;
+  final Future<bool> Function(File, String)? _resizeOversized;
   final _failures = <String, ({DateTime until, HttpException error})>{};
 
   void clearFailure(String url) => _failures.remove(url);
@@ -46,7 +49,33 @@ class SafeImageFileService extends FileService {
     _failures.remove(url);
     diagnostics.record(ImageEvent.request, request);
     try {
-      final result = await _get(url, request, headers: headers);
+      final result = await _download(
+        url,
+        request,
+        headers: headers,
+        onImage:
+            (transfer, response, length) => HttpGetResponse(
+              http.StreamedResponse(
+                transfer.read(),
+                response.statusCode,
+                headers: {...response.headers, 'content-length': '$length'},
+                contentLength: length,
+              ),
+            ),
+        onOther: (response) async {
+          final small = await readBoundedResponse(
+            response,
+            maxBytes: 64 * 1024,
+          );
+          return HttpGetResponse(
+            http.StreamedResponse(
+              Stream.value(small.bodyBytes),
+              small.statusCode,
+              headers: small.headers,
+            ),
+          );
+        },
+      );
       diagnostics.record(ImageEvent.ready, request);
       return result;
     } catch (error) {
@@ -68,10 +97,33 @@ class SafeImageFileService extends FileService {
     }
   }
 
-  Future<FileServiceResponse> _get(
+  /// 导出使用独立下载，保留原始字节。回调返回时释放分片。
+  Future<T> withOriginal<T>(String url, Future<T> Function(File) use) =>
+      _download(
+        url,
+        diagnostics.nextRequest,
+        original: true,
+        onImage: (transfer, _, _) async {
+          try {
+            return await use(transfer.file);
+          } finally {
+            await transfer.release();
+          }
+        },
+        onOther: (response) async {
+          await response.stream.listen((_) {}).cancel();
+          throw HttpException('Image download failed (${response.statusCode})');
+        },
+      );
+
+  Future<T> _download<T>(
     String url,
     int requestId, {
     Map<String, String>? headers,
+    bool original = false,
+    required FutureOr<T> Function(ImageTransferFile, http.StreamedResponse, int)
+    onImage,
+    required Future<T> Function(http.StreamedResponse) onOther,
   }) async {
     var uri = Uri.parse(url);
     for (var hop = 0; hop <= 5; hop++) {
@@ -130,29 +182,18 @@ class SafeImageFileService extends FileService {
       }
 
       if (response.statusCode != 200) {
-        final small = await readBoundedResponse(response, maxBytes: 64 * 1024);
-        return HttpGetResponse(
-          http.StreamedResponse(
-            Stream.value(small.bodyBytes),
-            small.statusCode,
-            headers: small.headers,
-          ),
-        );
+        return onOther(response);
       }
       final transfer = await _files.create(
         request: requestId,
         diagnostics: diagnostics,
       );
-      await transfer.prepare(bounded(), _validateImage);
-
-      return HttpGetResponse(
-        http.StreamedResponse(
-          transfer.read(),
-          response.statusCode,
-          headers: response.headers,
-          contentLength: response.contentLength,
-        ),
-      );
+      late int length;
+      await transfer.prepare(bounded(), (file) async {
+        await _validateImage(file, original: original);
+        length = await file.length();
+      });
+      return onImage(transfer, response, length);
     }
     throw const HttpException('Too many image redirects');
   }
@@ -168,9 +209,11 @@ class SafeImageFileService extends FileService {
 
   /// 单边上限，避免 `1×10_000_000` 这类畸形尺寸绕过像素预算。
   static const _maxDimension = 8192;
+  static const _maxSourceDimension = 12288;
+  static const _maxSourcePixels = 48 * 1024 * 1024;
 
   /// 用纯 Dart 解析尺寸；头部窗口无法确定时扩大到有界文件，拒绝未知尺寸。
-  static Future<void> _validateImage(File file) async {
+  Future<void> _validateImage(File file, {required bool original}) async {
     // 只读窗口内字节；不足 24 字节同样由长度判断拒绝，省掉一次 length() 系统调用。
     final head = await _readHead(file, _headerWindow);
     if (head.length < 24) {
@@ -183,12 +226,33 @@ class SafeImageFileService extends FileService {
     if (header == null) {
       throw const HttpException('Image format not recognized');
     }
-    if (header.width > _maxDimension ||
-        header.height > _maxDimension ||
-        header.pixels > maxPixels) {
-      throw const HttpException('Image pixel limit exceeded');
+    if (_fitsPreview(header)) return;
+    if (header.width <= _maxSourceDimension &&
+        header.height <= _maxSourceDimension &&
+        header.pixels <= _maxSourcePixels) {
+      if (original) return;
+      final resize = _resizeOversized;
+      if (resize != null &&
+          (header.format == 'jpeg' || header.format == 'png') &&
+          await resize(file, header.format)) {
+        final thumbnail = parseImageHeader(
+          await _readHead(file, _headerWindow),
+        );
+        if (thumbnail != null &&
+            thumbnail.format == header.format &&
+            _fitsPreview(thumbnail) &&
+            await file.length() <= maxBytes) {
+          return;
+        }
+      }
     }
+    throw const HttpException('Image pixel limit exceeded');
   }
+
+  static bool _fitsPreview(ImageHeader header) =>
+      header.width <= _maxDimension &&
+      header.height <= _maxDimension &&
+      header.pixels <= maxPixels;
 
   static Future<Uint8List> _readHead(File file, int count) async {
     final handle = await file.open();

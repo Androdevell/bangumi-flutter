@@ -52,9 +52,9 @@ class Subject {
       progress: _integer(json['doing']),
       episodes: _integer(json['eps']),
       imageUrl: _firstNonEmpty([
-        images['large'],
         images['common'],
         images['medium'],
+        images['large'],
         images['small'],
         images['grid'],
       ]),

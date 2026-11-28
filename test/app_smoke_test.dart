@@ -3,6 +3,7 @@ import 'package:bangumi_flutter/core/models.dart';
 import 'package:bangumi_flutter/core/community_models.dart';
 import 'package:bangumi_flutter/core/subject_detail_models.dart';
 import 'package:bangumi_flutter/data/bangumi_repository.dart';
+import 'package:bangumi_flutter/features/browse/browse_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -18,15 +19,21 @@ void main() {
       await tester.pumpWidget(BangumiApp(repository: _FakeRepository()));
       await tester.pumpAndSettle();
 
-      final bar = find.byType(NavigationBar);
-      final bounds = tester.getRect(bar);
-      expect(bounds.left, greaterThan(0));
-      expect(bounds.right, lessThan(390));
-      expect(bounds.bottom, lessThan(844));
-      expect(find.byType(NavigationDestination), findsNWidgets(5));
+      final main = find.byKey(const ValueKey('ios-navigation-main'));
+      final browse = find.byKey(const ValueKey('ios-navigation-browse'));
+      final mainBounds = tester.getRect(main);
+      final browseBounds = tester.getRect(browse);
+      expect(mainBounds.left, greaterThan(0));
+      expect(browseBounds.right, lessThan(390));
+      expect(browseBounds.bottom, lessThan(844));
+      expect(browseBounds.left, greaterThan(mainBounds.right));
+      expect(browseBounds.width, browseBounds.height);
+      for (final label in ['发现', '时间线', '超展开', '我的']) {
+        expect(find.descendant(of: main, matching: find.text(label)), findsOne);
+      }
       await tester.tap(find.text('浏览'));
       await tester.pumpAndSettle();
-      expect(tester.widget<NavigationBar>(bar).selectedIndex, 2);
+      expect(find.byType(BrowsePage), findsOne);
       await tester.pumpWidget(const SizedBox.shrink());
     },
     variant: const TargetPlatformVariant({TargetPlatform.iOS}),
