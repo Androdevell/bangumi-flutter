@@ -1,3 +1,4 @@
+import '../../app/visual_style.dart';
 import 'package:flutter/material.dart';
 import '../../widgets/glass_page_bar.dart';
 import '../../widgets/comment_entry_bar.dart';
@@ -166,6 +167,7 @@ class _BlogDetailPageState extends State<BlogDetailPage> {
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context);
     return Scaffold(
+      extendBodyBehindAppBar: AppVisualStyle.glass(context),
       appBar: GlassPageBar(title: Text(s.t('blogDetail'))),
       extendBody: CommentEntryBar.floats(context),
       bottomNavigationBar: CommentEntryBar(
@@ -195,8 +197,9 @@ class _BlogDetailPageState extends State<BlogDetailPage> {
             onRefresh: controller.refresh,
             child: SelectionArea(
               child: ContentFrame(
-                maxWidth: 880,
+                maxWidth: 760,
                 child: CommunityReplyList(
+                  topPadding: MediaQuery.paddingOf(context).top,
                   bottomPadding:
                       CommentEntryBar.floats(context)
                           ? MediaQuery.paddingOf(context).bottom

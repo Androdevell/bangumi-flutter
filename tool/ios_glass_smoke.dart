@@ -8,6 +8,7 @@ import 'package:bangumi_flutter/core/subject_detail_models.dart';
 import 'package:bangumi_flutter/features/subject/subject_detail_page.dart';
 import 'package:bangumi_flutter/main.dart' as app;
 import 'package:flutter/gestures.dart';
+import 'package:bangumi_flutter/widgets/subject_card.dart';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -80,6 +81,28 @@ Future<void> main(List<String> args) async {
   }
 
   final context = _find(const ValueKey('ios-tab-2'))!;
+  final card = _findWhere((element) {
+    final widget = element.widget;
+    if (widget is! SubjectCard || !widget.heroTag.startsWith('browse-')) {
+      return false;
+    }
+    final box = element.findRenderObject();
+    if (box is! RenderBox || !box.hasSize) return false;
+    final y = box.localToGlobal(box.size.center(Offset.zero)).dy;
+    final height = MediaQuery.sizeOf(element).height;
+    return y > height * .12 && y < height * .75;
+  });
+  if (card == null) throw StateError('没有找到可见的条目卡片');
+  (card.widget as SubjectCard).onTap();
+  final summary = await _waitFor(
+    () async => _find(const ValueKey('subject-tab-detail0')),
+    whileWaiting: (e) => e == null,
+  );
+  await capture('live-subject');
+  await Navigator.of(summary!).maybePop();
+  await _waitFor(
+    () async => _find(const ValueKey('subject-tab-detail0')) == null,
+  );
   const repo = _CommentPreviewRepository();
   unawaited(
     Navigator.of(context).push<void>(
@@ -194,18 +217,20 @@ class _CommentPreviewRepository implements BangumiRepository {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-Element? _find(Key key, [Element? start]) {
+Element? _find(Key key) => _findWhere((element) => element.widget.key == key);
+
+Element? _findWhere(bool Function(Element) match) {
   Element? found;
   void visit(Element element) {
     if (found != null) return;
-    if (element.widget.key == key) {
+    if (match(element)) {
       found = element;
     } else {
       element.visitChildren(visit);
     }
   }
 
-  final root = start ?? WidgetsBinding.instance.rootElement;
+  final root = WidgetsBinding.instance.rootElement;
   if (root != null) visit(root);
   return found;
 }

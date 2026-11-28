@@ -494,7 +494,7 @@ class _CommentComposerState extends State<_CommentComposer> {
                           widget.floating
                               ? Theme.of(
                                 context,
-                              ).colorScheme.surface.withValues(alpha: .58)
+                              ).colorScheme.surface.withValues(alpha: .84)
                               : null,
                       counterText: '',
                       contentPadding: const EdgeInsets.all(16),

@@ -1,3 +1,4 @@
+import '../../app/visual_style.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
@@ -53,6 +54,7 @@ class _PersonDetailPageState extends State<PersonDetailPage> {
       return DefaultTabController(
         length: 2,
         child: Scaffold(
+          extendBodyBehindAppBar: AppVisualStyle.glass(context),
           appBar: GlassPageBar(title: Text(data?.person.name ?? '制作人员详情')),
           body:
               snapshot.hasError
@@ -67,10 +69,15 @@ class _PersonDetailPageState extends State<PersonDetailPage> {
                   : data == null
                   ? const LoadingView(label: '正在加载制作人员资料…')
                   : SafeArea(
+                    top: !AppVisualStyle.glass(context),
                     child: ContentFrame(
                       maxWidth: 960,
                       child: Column(
                         children: [
+                          ArtworkHeader(
+                            imageUrl: data.person.imageUrl,
+                            child: _PersonHeader(person: data.person),
+                          ),
                           SectionFailureNotice(
                             errors: data.sectionErrors,
                             onRetry:
@@ -78,10 +85,6 @@ class _PersonDetailPageState extends State<PersonDetailPage> {
                                   invalidateRepositoryCache(widget.repository);
                                   _details = _load();
                                 }),
-                          ),
-                          ArtworkHeader(
-                            imageUrl: data.person.imageUrl,
-                            child: _PersonHeader(person: data.person),
                           ),
                           const TabBar(
                             tabs: [Tab(text: '详细资料'), Tab(text: '吐槽')],

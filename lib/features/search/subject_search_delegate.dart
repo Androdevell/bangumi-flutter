@@ -159,11 +159,12 @@ class _SearchResultsState extends State<_SearchResults> {
           return NetworkErrorView(error: _results.error!, onRetry: _retry);
         }
         final subjects = _results.items;
-        if (subjects.isEmpty)
+        if (subjects.isEmpty) {
           return const EmptyView(
             message: '没有找到相关条目',
             icon: Icons.search_off_rounded,
           );
+        }
         return NotificationListener<ScrollNotification>(
           onNotification: (notification) {
             if (notification.depth == 0 &&

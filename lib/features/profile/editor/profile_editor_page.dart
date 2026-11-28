@@ -1,3 +1,4 @@
+import '../../../app/visual_style.dart';
 import 'package:flutter/material.dart';
 import 'dart:typed_data';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -235,6 +236,7 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
         }
       },
       child: Scaffold(
+        extendBodyBehindAppBar: AppVisualStyle.glass(context),
         appBar: GlassPageBar(title: Text(strings.t('editProfile'))),
         body: ContentFrame(
           maxWidth: 780,
@@ -255,7 +257,10 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
                   : Form(
                     key: _form,
                     child: ListView(
-                      padding: const EdgeInsets.all(20),
+                      padding: GlassPageBar.scrollPadding(
+                        context,
+                        const EdgeInsets.all(20),
+                      ),
                       children: [
                         if (state.loading || state.saving)
                           const LinearProgressIndicator(minHeight: 2),

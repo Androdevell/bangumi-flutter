@@ -134,6 +134,16 @@ class _IndexDetailPageState extends State<IndexDetailPage> {
               final id = value['id'];
               return Card.filled(
                 child: ListTile(
+                  leading: SizedBox(
+                    width: 32,
+                    child: Text(
+                      '$index',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    ),
+                  ),
                   title: Text(
                     '${value['nameCN'] ?? value['title'] ?? value['name'] ?? ''}',
                   ),

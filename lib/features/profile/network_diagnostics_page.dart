@@ -84,10 +84,31 @@ class _NetworkDiagnosticsPageState extends State<NetworkDiagnosticsPage> {
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            name,
-                            style: Theme.of(context).textTheme.titleMedium,
+                          Row(
+                            children: [
+                              Icon(
+                                items.isEmpty
+                                    ? Icons.circle_outlined
+                                    : times.length == items.length
+                                    ? Icons.check_circle_outline
+                                    : Icons.error_outline,
+                                color:
+                                    items.isNotEmpty &&
+                                            times.length != items.length
+                                        ? Theme.of(context).colorScheme.error
+                                        : Theme.of(context).colorScheme.primary,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  name,
+                                  style:
+                                      Theme.of(context).textTheme.titleMedium,
+                                ),
+                              ),
+                            ],
                           ),
+                          const SizedBox(height: 6),
                           Text(
                             '${s.t('networkSamples')}: ${first?.totalMs ?? '—'} / ${times.isEmpty ? '—' : times[times.length ~/ 2]} ms',
                           ),

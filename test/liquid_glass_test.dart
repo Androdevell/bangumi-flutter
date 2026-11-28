@@ -1,5 +1,9 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart'
+    show debugDefaultTargetPlatformOverride;
+import 'package:bangumi_flutter/widgets/artwork_header.dart';
+import 'package:bangumi_flutter/widgets/glass_page_bar.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:bangumi_flutter/app/app_motion.dart';
 import 'package:bangumi_flutter/app/app_theme.dart';
@@ -65,6 +69,60 @@ Widget host(
 );
 
 void main() {
+  test(
+    'fresh iOS preferences use glass and retain an explicit material choice',
+    () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      final prefs = AppPreferences(_Vault());
+      expect((await prefs.load()).theme.style, InterfaceStyle.liquidGlass);
+      await prefs.setTheme(
+        const ComposeThemePreferences(style: InterfaceStyle.material),
+      );
+      expect((await prefs.load()).theme.style, InterfaceStyle.material);
+    },
+  );
+
+  testWidgets(
+    'detail header clears a notched toolbar at large text with reduced effects',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        host(
+          const Scaffold(
+            extendBodyBehindAppBar: true,
+            appBar: GlassPageBar(
+              title: Text('Detail'),
+              actions: [Icon(Icons.refresh)],
+            ),
+            body: SafeArea(
+              top: false,
+              child: ArtworkHeader(imageUrl: '', child: Text('Title')),
+            ),
+          ),
+          reduced: true,
+          dark: true,
+          media: const MediaQueryData(
+            size: Size(390, 844),
+            highContrast: true,
+            viewPadding: EdgeInsets.only(top: 59),
+            padding: EdgeInsets.only(top: 59),
+            textScaler: TextScaler.linear(1.6),
+          ),
+        ),
+      );
+      expect(
+        tester.getTopLeft(find.text('Title')).dy,
+        closeTo(tester.getBottomLeft(find.byType(AppBar)).dy, 1),
+      );
+      expect(find.byType(BackdropFilter), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   test('old and unknown style values keep existing color and mode', () {
     const old = ComposeThemePreferences(
       source: ThemeColorSource.custom,

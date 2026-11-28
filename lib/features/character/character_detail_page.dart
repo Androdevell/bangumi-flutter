@@ -1,3 +1,4 @@
+import '../../app/visual_style.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
@@ -79,6 +80,7 @@ class _CharacterDetailPageState extends State<CharacterDetailPage> {
       return DefaultTabController(
         length: 5,
         child: Scaffold(
+          extendBodyBehindAppBar: AppVisualStyle.glass(context),
           appBar: GlassPageBar(
             title: Text(data?.character.name ?? '角色详情'),
             actions: [
@@ -110,10 +112,15 @@ class _CharacterDetailPageState extends State<CharacterDetailPage> {
                   : data == null
                   ? const LoadingView(label: '正在加载角色资料…')
                   : SafeArea(
+                    top: !AppVisualStyle.glass(context),
                     child: ContentFrame(
                       maxWidth: 1050,
                       child: Column(
                         children: [
+                          ArtworkHeader(
+                            imageUrl: data.character.imageUrl,
+                            child: _CharacterHeader(character: data.character),
+                          ),
                           SectionFailureNotice(
                             errors: data.sectionErrors,
                             onRetry:
@@ -121,10 +128,6 @@ class _CharacterDetailPageState extends State<CharacterDetailPage> {
                                   invalidateRepositoryCache(widget.repository);
                                   _details = _load();
                                 }),
-                          ),
-                          ArtworkHeader(
-                            imageUrl: data.character.imageUrl,
-                            child: _CharacterHeader(character: data.character),
                           ),
                           const TabBar(
                             isScrollable: true,

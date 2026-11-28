@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../app/visual_style.dart';
 import 'ios_navigation_glass.dart';
@@ -30,6 +31,7 @@ class GlassPageBar extends StatelessWidget implements PreferredSizeWidget {
     }
     final surface = Theme.of(context).colorScheme.surface;
     final route = ModalRoute.of(context);
+    final contrast = MediaQuery.highContrastOf(context);
     return AppBar(
       automaticallyImplyLeading: false,
       leading:
@@ -46,6 +48,10 @@ class GlassPageBar extends StatelessWidget implements PreferredSizeWidget {
               : null,
       title: title,
       centerTitle: true,
+      systemOverlayStyle:
+          Theme.of(context).brightness == Brightness.dark
+              ? SystemUiOverlayStyle.light
+              : SystemUiOverlayStyle.dark,
       backgroundColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
       flexibleSpace: IgnorePointer(
@@ -56,8 +62,8 @@ class GlassPageBar extends StatelessWidget implements PreferredSizeWidget {
               end: Alignment.bottomCenter,
               colors: [
                 surface,
-                surface.withValues(alpha: .92),
-                surface.withValues(alpha: .72),
+                surface.withValues(alpha: contrast ? 1 : .92),
+                surface.withValues(alpha: contrast ? 1 : .72),
               ],
               stops: const [0, .55, 1],
             ),

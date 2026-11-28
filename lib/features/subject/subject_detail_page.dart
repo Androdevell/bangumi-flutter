@@ -1,3 +1,4 @@
+import '../../app/visual_style.dart';
 import 'dart:async';
 import '../../widgets/artwork_header.dart';
 import '../../widgets/glass_sheet.dart';
@@ -445,6 +446,7 @@ class _SubjectDetailPageState extends State<SubjectDetailPage> {
         return DefaultTabController(
           length: _tabNames.length,
           child: Scaffold(
+            extendBodyBehindAppBar: AppVisualStyle.glass(context),
             appBar: GlassPageBar(
               title: Text(subject.title),
               actions: [
@@ -466,6 +468,7 @@ class _SubjectDetailPageState extends State<SubjectDetailPage> {
               ],
             ),
             body: SafeArea(
+              top: !AppVisualStyle.glass(context),
               child: ContentFrame(
                 maxWidth: 1200,
                 child: Column(

@@ -12,11 +12,19 @@ class ArtworkHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!AppVisualStyle.glass(context) ||
-        imageUrl.isEmpty ||
-        MediaQuery.highContrastOf(context)) {
-      return child;
-    }
+    if (!AppVisualStyle.glass(context)) return child;
+    // 顶部安全区由页首承接，封面在返回按钮下方仍然连续。
+    final insets = MediaQuery.paddingOf(context);
+    final compact =
+        MediaQuery.sizeOf(context).height < 600 ||
+        MediaQuery.textScalerOf(context).scale(16) > 24;
+    final content = Padding(
+      padding: EdgeInsets.only(
+        top: insets.top + (compact || imageUrl.isEmpty ? 0 : 32),
+      ),
+      child: child,
+    );
+    if (imageUrl.isEmpty || MediaQuery.highContrastOf(context)) return content;
     final surface = Theme.of(context).colorScheme.surface;
     return Stack(
       children: [
@@ -38,17 +46,19 @@ class ArtworkHeader extends StatelessWidget {
           child: DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
                 colors: [
+                  surface.withValues(alpha: .20),
+                  surface.withValues(alpha: .91),
                   surface,
-                  surface.withValues(alpha: .94),
-                  surface.withValues(alpha: .76),
                 ],
-                stops: const [0, .50, 1],
+                stops: const [0, .48, 1],
               ),
             ),
           ),
         ),
-        child,
+        content,
       ],
     );
   }

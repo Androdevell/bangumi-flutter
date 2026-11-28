@@ -1,3 +1,4 @@
+import '../../app/visual_style.dart';
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -48,7 +49,12 @@ class _UpdatePageState extends State<UpdatePage> {
   @override
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context);
+    final padding = GlassPageBar.scrollPadding(
+      context,
+      const EdgeInsets.all(20),
+    );
     return Scaffold(
+      extendBodyBehindAppBar: AppVisualStyle.glass(context),
       appBar: GlassPageBar(title: Text(s.t('checkUpdate'))),
       body: ContentFrame(
         maxWidth: 780,
@@ -70,7 +76,7 @@ class _UpdatePageState extends State<UpdatePage> {
               listenable: _download,
               builder:
                   (context, _) => ListView(
-                    padding: const EdgeInsets.all(20),
+                    padding: padding,
                     children: [
                       Text(
                         result.updateAvailable

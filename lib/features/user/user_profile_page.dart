@@ -1,3 +1,5 @@
+import '../../widgets/artwork_header.dart';
+import '../../app/visual_style.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'dart:async';
 import '../../widgets/glass_page_bar.dart';
@@ -231,6 +233,7 @@ class _UserProfilePageState extends State<UserProfilePage> {
           length: tabs.length,
           initialIndex: widget.initialIndex.clamp(0, tabs.length - 1),
           child: Scaffold(
+            extendBodyBehindAppBar: AppVisualStyle.glass(context),
             appBar: GlassPageBar(
               title: Text(user.nickname),
               actions: [
@@ -252,11 +255,15 @@ class _UserProfilePageState extends State<UserProfilePage> {
               ],
             ),
             body: SafeArea(
+              top: !AppVisualStyle.glass(context),
               child: ContentFrame(
                 maxWidth: 1100,
                 child: Column(
                   children: [
-                    _UserHeader(user: user),
+                    ArtworkHeader(
+                      imageUrl: user.avatarUrl,
+                      child: _UserHeader(user: user),
+                    ),
                     if (isSelf &&
                         collectionCountIsSyncing(
                           widget.repository,

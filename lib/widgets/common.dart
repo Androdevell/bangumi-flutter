@@ -51,7 +51,7 @@ class PageHeader extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(title, style: Theme.of(context).textTheme.headlineMedium),
-              if (subtitle != null) ...[
+              if (subtitle != null && !AppVisualStyle.glass(context)) ...[
                 const SizedBox(height: 4),
                 Text(subtitle!, style: Theme.of(context).textTheme.bodyMedium),
               ],

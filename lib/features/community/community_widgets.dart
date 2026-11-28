@@ -71,6 +71,7 @@ class CommunityReplyList extends StatelessWidget {
     this.canReact = true,
     this.showEmptySummary = true,
     this.bottomPadding = 0,
+    this.topPadding = 0,
     this.onReply,
   });
 
@@ -81,6 +82,7 @@ class CommunityReplyList extends StatelessWidget {
   final bool canReact;
   final bool showEmptySummary;
   final double bottomPadding;
+  final double topPadding;
   final void Function(CommunityReply root, CommunityReply reply)? onReply;
   final String currentUsername;
   final ValueChanged<String> onUserTap;
@@ -90,7 +92,7 @@ class CommunityReplyList extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListView.separated(
       key: const PageStorageKey('comments-scroll'),
-      padding: EdgeInsets.only(top: 8, bottom: 8 + bottomPadding),
+      padding: EdgeInsets.only(top: 8 + topPadding, bottom: 8 + bottomPadding),
       physics: const AlwaysScrollableScrollPhysics(),
       itemCount: leadingItems.length + items.length + 1,
       separatorBuilder:
