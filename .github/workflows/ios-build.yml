@@ -142,6 +142,7 @@ jobs:
         run: |
           simulator="$IOS_SIMULATOR"
           xcrun simctl bootstatus "$simulator" -b
+          xcrun simctl list devices booted
           mkdir -p build/ios-smoke
           touch build/ios-smoke/{stdout,stderr}.log
           xcrun simctl install "$simulator" build/ios/iphonesimulator/Runner.app

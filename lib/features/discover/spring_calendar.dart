@@ -306,13 +306,14 @@ class SpringCalendarGrid extends StatelessWidget {
             ),
             itemCount: loading ? 6 : subjects.length,
             itemBuilder: (context, index) {
-              if (loading)
+              if (loading) {
                 return DecoratedBox(
                   decoration: BoxDecoration(
                     color: theme.colorScheme.surfaceContainerHigh,
                     borderRadius: BorderRadius.circular(10),
                   ),
                 );
+              }
               final subject = subjects[index];
               final tag = 'discover-$day-${subject.id}';
               return InkWell(
