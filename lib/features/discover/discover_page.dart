@@ -290,11 +290,7 @@ class _DiscoverPageState extends State<DiscoverPage> {
                       ),
                     ),
                   if (spring)
-                    SliverToBoxAdapter(
-                      child: SizedBox(
-                        height: MediaQuery.paddingOf(context).bottom + 12,
-                      ),
-                    ),
+                    const SliverToBoxAdapter(child: SizedBox(height: 12)),
                 ],
               ),
             );
@@ -315,7 +311,10 @@ class _DiscoverPageState extends State<DiscoverPage> {
             child: SpringLandscape(footer: true),
           ),
         ),
-        content,
+        Positioned.fill(
+          bottom: MediaQuery.paddingOf(context).bottom + 8,
+          child: content,
+        ),
       ],
     );
   }

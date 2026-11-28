@@ -361,7 +361,13 @@ class _IosFloatingNavigation extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(icons[index], size: 23, color: ink),
+                    if (index == 0)
+                      CustomPaint(
+                        size: const Size(25, 23),
+                        painter: _OrbitIcon(ink),
+                      )
+                    else
+                      Icon(icons[index], size: 23, color: ink),
                     const SizedBox(height: 3),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 3),
@@ -428,6 +434,28 @@ class _IosFloatingNavigation extends StatelessWidget {
       ],
     ),
   );
+}
+
+class _OrbitIcon extends CustomPainter {
+  const _OrbitIcon(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.translate(size.width / 2, size.height / 2);
+    canvas.rotate(-.52);
+    final pen =
+        Paint()
+          ..color = color
+          ..strokeWidth = 1.6
+          ..style = PaintingStyle.stroke;
+    canvas.drawCircle(Offset.zero, 7.5, pen);
+    final ring = Rect.fromCenter(center: Offset.zero, width: 25, height: 7);
+    canvas.drawArc(ring, -.92, 5.0, false, pen);
+  }
+
+  @override
+  bool shouldRepaint(_OrbitIcon oldDelegate) => color != oldDelegate.color;
 }
 
 class _RailSurface extends StatelessWidget {
