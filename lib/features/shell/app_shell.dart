@@ -332,6 +332,13 @@ class _IosFloatingNavigation extends StatelessWidget {
     final selected = selectedIndex == index;
     final colors = Theme.of(context).colorScheme;
     final ink = selected ? colors.onPrimaryContainer : colors.onSurface;
+    const icons = [
+      Icons.public_outlined,
+      Icons.calendar_today_outlined,
+      Icons.explore_outlined,
+      Icons.layers_outlined,
+      Icons.person_outline_rounded,
+    ];
     final shape = BorderRadius.circular(height / 2);
     return Semantics(
       label: destination.label,
@@ -342,7 +349,10 @@ class _IosFloatingNavigation extends StatelessWidget {
         child: Tooltip(
           message: destination.label,
           child: Material(
-            color: selected ? colors.primaryContainer : Colors.transparent,
+            color:
+                selected
+                    ? colors.primaryContainer.withAlpha(205)
+                    : Colors.transparent,
             borderRadius: shape,
             child: InkWell(
               borderRadius: shape,
@@ -351,11 +361,7 @@ class _IosFloatingNavigation extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
-                      selected ? destination.selectedIcon : destination.icon,
-                      size: 23,
-                      color: ink,
-                    ),
+                    Icon(icons[index], size: 23, color: ink),
                     const SizedBox(height: 3),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 3),

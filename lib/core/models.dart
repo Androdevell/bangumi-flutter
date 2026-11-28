@@ -19,6 +19,7 @@ class Subject {
     this.imageUrl = '',
     this.type = 0,
     this.airDate = '',
+    this.calendarTags = '',
   });
 
   factory Subject.fromJson(Map<String, dynamic> json) {
@@ -60,6 +61,13 @@ class Subject {
       ]),
       type: _integer(json['type']),
       airDate: date,
+      calendarTags:
+          (json['metaTags'] is List)
+              ? (json['metaTags'] as List)
+                  .whereType<String>()
+                  .take(3)
+                  .join(' / ')
+              : '',
     );
   }
 
@@ -76,6 +84,7 @@ class Subject {
   final String imageUrl;
   final int type;
   final String airDate;
+  final String calendarTags;
 
   bool get hasProgress => progress > 0 && episodes > 0;
 
