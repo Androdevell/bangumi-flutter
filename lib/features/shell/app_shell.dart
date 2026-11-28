@@ -1,6 +1,5 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/app_strings.dart';
 import '../../core/auth/auth_service.dart';
@@ -190,8 +189,7 @@ class _AppShellState extends State<AppShell> {
 
           if (!showRail) {
             final floating = glass || ios;
-            final nativeGlass =
-                ios && Platform.isIOS && !MediaQuery.highContrastOf(context);
+            final nativeGlass = IosGlassSurface.enabled(context);
             final navigation =
                 ios
                     ? _IosFloatingNavigation(
@@ -319,9 +317,13 @@ class _IosFloatingNavigation extends StatelessWidget {
   static const height = 64.0;
 
   Widget _surface(Widget child) =>
-      nativeGlass
-          ? IosNavigationGlass(child: child)
-          : LiquidGlassSurface(blur: true, radius: height / 2, child: child);
+      IosGlassSurface(radius: height / 2, child: child);
+
+  void _tap(int index) {
+    if (index == selectedIndex) return;
+    HapticFeedback.selectionClick();
+    onSelected(index);
+  }
 
   Widget _button(BuildContext context, int index) {
     final destination = destinations[index];
@@ -341,50 +343,45 @@ class _IosFloatingNavigation extends StatelessWidget {
       label: destination.label,
       selected: selected,
       button: true,
-      onTap: () => onSelected(index),
+      onTap: () => _tap(index),
       child: ExcludeSemantics(
         child: Tooltip(
           message: destination.label,
-          child: Material(
+          child: IosGlassTapTarget(
             color:
                 selected
                     ? colors.primaryContainer.withAlpha(nativeGlass ? 102 : 205)
                     : Colors.transparent,
             borderRadius: shape,
-            child: InkWell(
-              borderRadius: shape,
-              onTap: () => onSelected(index),
-              child: Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (index == 0)
-                      CustomPaint(
-                        size: const Size(25, 23),
-                        painter: _OrbitIcon(ink),
-                      )
-                    else
-                      Icon(icons[index], size: 23, color: ink),
-                    const SizedBox(height: 3),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 3),
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          destination.label,
-                          maxLines: 1,
-                          style: Theme.of(
-                            context,
-                          ).textTheme.labelSmall?.copyWith(
-                            color: ink,
-                            fontWeight:
-                                selected ? FontWeight.w700 : FontWeight.w500,
-                          ),
+            onTap: () => _tap(index),
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (index == 0)
+                    CustomPaint(
+                      size: const Size(25, 23),
+                      painter: _OrbitIcon(ink),
+                    )
+                  else
+                    Icon(icons[index], size: 23, color: ink),
+                  const SizedBox(height: 3),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 3),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        destination.label,
+                        maxLines: 1,
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: ink,
+                          fontWeight:
+                              selected ? FontWeight.w700 : FontWeight.w500,
                         ),
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),

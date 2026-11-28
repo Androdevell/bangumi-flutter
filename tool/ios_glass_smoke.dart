@@ -1,5 +1,10 @@
+import 'dart:async';
 import 'dart:io';
 
+import 'package:bangumi_flutter/core/community_models.dart';
+import 'package:bangumi_flutter/data/bangumi_repository.dart';
+import 'package:bangumi_flutter/domain/use_cases/comment_submit_use_case.dart';
+import 'package:bangumi_flutter/features/community/comment_reading_page.dart';
 import 'package:bangumi_flutter/main.dart' as app;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -47,17 +52,7 @@ Future<void> main(List<String> args) async {
   ];
   for (final (index, name, pageKey) in tabs) {
     final key = ValueKey('ios-tab-$index');
-    final renderBox = _find(key)?.findRenderObject() as RenderBox?;
-    if (renderBox == null) throw StateError('底栏标签不可用');
-    final point = renderBox.localToGlobal(renderBox.size.center(Offset.zero));
-    final viewId =
-        WidgetsBinding.instance.platformDispatcher.implicitView!.viewId;
-    GestureBinding.instance.handlePointerEvent(
-      PointerDownEvent(pointer: index + 10, position: point, viewId: viewId),
-    );
-    GestureBinding.instance.handlePointerEvent(
-      PointerUpEvent(pointer: index + 10, position: point, viewId: viewId),
-    );
+    await _tap(key, pointer: index + 10);
     await _waitFor(
       () async =>
           _find(key)?.widget is Semantics &&
@@ -81,6 +76,70 @@ Future<void> main(List<String> args) async {
     }
     await capture(name);
   }
+
+  final context = _find(const ValueKey('ios-tab-2'))!;
+  final comments = List.generate(
+    12,
+    (i) => CommunityReply.fromJson({
+      'id': i + 1,
+      'user': {'username': 'preview', 'nickname': 'Bangumi'},
+      'content': '这一话的分镜很有意思，期待下一集。 · ${i + 1}',
+    }),
+  );
+  unawaited(
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder:
+            (_) => CommentReadingPage<List<CommunityReply>>(
+              repository: const _CommentPreviewRepository(),
+              title: '章节讨论',
+              target: const ComposeCommentTarget.episode(1, '第 1 话'),
+              load: () async => comments,
+              items: (items) => items,
+              onReact: (_, _) async {},
+            ),
+      ),
+    ),
+  );
+  const entry = ValueKey('comment-entry');
+  const input = ValueKey('comment-input');
+  await _waitFor(() async => _scrollable('comments-scroll') != null);
+  await capture('comment-entry');
+  await _tap(entry, pointer: 20);
+  await _waitFor(() async => _find(input) != null);
+  await capture('comment-editor');
+  await Navigator.of(_find(input)!).maybePop();
+  await _waitFor(() async => _find(input) == null);
+  await capture('comment-closed');
+}
+
+Future<void> _tap(Key key, {required int pointer}) async {
+  final renderBox = _find(key)?.findRenderObject() as RenderBox?;
+  if (renderBox == null) throw StateError('按钮不可用');
+  final point = renderBox.localToGlobal(renderBox.size.center(Offset.zero));
+  final viewId =
+      WidgetsBinding.instance.platformDispatcher.implicitView!.viewId;
+  GestureBinding.instance.handlePointerEvent(
+    PointerDownEvent(pointer: pointer, position: point, viewId: viewId),
+  );
+  await Future<void>.delayed(const Duration(milliseconds: 110));
+  GestureBinding.instance.handlePointerEvent(
+    PointerUpEvent(pointer: pointer, position: point, viewId: viewId),
+  );
+}
+
+// 只给模拟器截图提供本地账号状态，不发出评论、登录或其他网络请求。
+class _CommentPreviewRepository implements BangumiRepository {
+  const _CommentPreviewRepository();
+
+  @override
+  bool get isLoggedIn => true;
+
+  @override
+  String get currentUsername => 'preview';
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 Element? _find(Key key, [Element? start]) {

@@ -13,7 +13,7 @@ on:
         type: boolean
         default: false
       verify_glass:
-        description: Verify scrolling and tab changes on the iPhone simulator
+        description: Verify navigation and the floating comment editor on the iPhone simulator
         type: boolean
         default: false
       with_oauth:
@@ -165,20 +165,29 @@ jobs:
             --predicate 'process == "Runner" AND eventMessage CONTAINS "BangumiPerf"' > build/ios-smoke/unified.log
           grep 'BangumiPerf phase=bootstrap ' build/ios-smoke/*.log
           grep 'BangumiPerf phase=native-liquid-glass' build/ios-smoke/*.log
-      - name: Capture live Liquid Glass on all tabs
+      - name: Capture navigation and the floating comment editor
         if: ${{ inputs.verify_glass }}
         run: |
           data="$(xcrun simctl get_app_container "$IOS_SIMULATOR" com.bgm.irena data)"
           support="$data/Library/Application Support"
-          for frame in discover discover-scrolled timeline rakuen profile browse; do
+          video=''
+          trap 'if [ -n "$video" ]; then kill -INT "$video" 2>/dev/null || true; fi' EXIT
+          for frame in discover discover-scrolled timeline rakuen profile browse comment-entry comment-editor comment-closed; do
             for attempt in {1..90}; do
               if [ "$(cat "$support/ios-glass-ready" 2>/dev/null || true)" = "$frame" ]; then break; fi
               sleep 1
             done
             test "$(cat "$support/ios-glass-ready")" = "$frame"
             xcrun simctl io "$IOS_SIMULATOR" screenshot "build/ios-smoke/$frame.png"
+            if [ "$frame" = comment-entry ]; then
+              xcrun simctl io "$IOS_SIMULATOR" recordVideo --codec=h264 build/ios-smoke/comment-motion.mp4 &
+              video=$!
+            fi
             printf '%s' "$frame" > "$support/ios-glass-captured"
           done
+          kill -INT "$video"
+          wait "$video" || true
+          video=''
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:

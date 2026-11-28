@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../widgets/liquid_glass.dart';
+import '../../widgets/comment_entry_bar.dart';
 import '../../core/community_models.dart';
 import '../../core/localization/app_localizations.dart';
 import '../../core/network/api_client.dart';
@@ -151,44 +151,12 @@ class _CommentReadingPageState<T> extends State<CommentReadingPage<T>> {
           ),
         ],
       ),
+      extendBody: canPost && CommentEntryBar.floats(context),
       bottomNavigationBar:
           canPost
-              ? SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 10,
-                  ),
-                  child: Align(
-                    heightFactor: 1,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 880),
-                      child: AdaptiveActionSurface(
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(24),
-                          onTap: _editorOpen ? null : _compose,
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 12,
-                            ),
-                            child: Row(
-                              children: [
-                                const Icon(Icons.edit_outlined, size: 20),
-                                const SizedBox(width: 10),
-                                Expanded(child: Text(strings.t('commentHint'))),
-                                const Icon(
-                                  Icons.emoji_emotions_outlined,
-                                  size: 22,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
+              ? CommentEntryBar(
+                key: const ValueKey('comment-entry'),
+                onTap: _editorOpen ? null : _compose,
               )
               : null,
       body: ContentFrame(
@@ -230,6 +198,10 @@ class _CommentReadingPageState<T> extends State<CommentReadingPage<T>> {
                   child: RefreshIndicator(
                     onRefresh: _refresh,
                     child: CommunityReplyList(
+                      bottomPadding:
+                          canPost && CommentEntryBar.floats(context)
+                              ? MediaQuery.paddingOf(context).bottom
+                              : 0,
                       items:
                           widget.sortable
                               ? sortedComments(widget.items(data), _order)

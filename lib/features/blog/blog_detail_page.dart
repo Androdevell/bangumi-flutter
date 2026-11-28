@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../widgets/liquid_glass.dart';
+import '../../widgets/comment_entry_bar.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../core/localization/app_localizations.dart';
 import '../../core/json_utils.dart';
@@ -166,25 +166,13 @@ class _BlogDetailPageState extends State<BlogDetailPage> {
     final s = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(s.t('blogDetail'))),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-          child: AdaptiveActionSurface(
-            classicColor: Colors.transparent,
-            child: OutlinedButton.icon(
-              onPressed: _editorOpen ? null : _compose,
-              icon: const Icon(Icons.edit_outlined),
-              label: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Text(s.t('commentHint')),
-              ),
-            ),
-          ),
-        ),
+      extendBody: CommentEntryBar.floats(context),
+      bottomNavigationBar: CommentEntryBar(
+        onTap: _editorOpen ? null : _compose,
       ),
       body: ListenableBuilder(
         listenable: controller,
-        builder: (_, _) {
+        builder: (context, _) {
           final state = controller.state;
           final detail = state.data;
           if (detail == null) {
@@ -208,6 +196,10 @@ class _BlogDetailPageState extends State<BlogDetailPage> {
               child: ContentFrame(
                 maxWidth: 880,
                 child: CommunityReplyList(
+                  bottomPadding:
+                      CommentEntryBar.floats(context)
+                          ? MediaQuery.paddingOf(context).bottom
+                          : 0,
                   items: detail.comments,
                   currentUsername: widget.repository.currentUsername,
                   authorUsername: detail.blog.user.username,

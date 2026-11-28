@@ -1,31 +1,64 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show PlatformViewHitTestBehavior;
 import 'package:flutter/services.dart';
 
+import '../app/app_motion.dart';
 import '../core/diagnostics/network_timing.dart';
+import 'liquid_glass.dart';
 
-/// 原生材质只占导航栏面积，图标、焦点和选中状态由 Flutter 管理。
-class IosNavigationGlass extends StatelessWidget {
-  const IosNavigationGlass({super.key, required this.child});
+/// UIKit 渲染实时背景，Flutter 保留前景的交互和无障碍语义。
+class IosGlassSurface extends StatelessWidget {
+  const IosGlassSurface({
+    super.key,
+    required this.child,
+    this.radius = 32,
+    this.tintOpacity = .14,
+  });
 
   final Widget child;
+  final double radius;
+  final double tintOpacity;
+
+  static bool enabled(BuildContext context) =>
+      isIos(context) && Platform.isIOS && !MediaQuery.highContrastOf(context);
+
+  static bool isIos(BuildContext context) =>
+      Theme.of(context).platform == TargetPlatform.iOS;
 
   @override
   Widget build(BuildContext context) {
+    if (!enabled(context)) {
+      return LiquidGlassSurface(blur: true, radius: radius, child: child);
+    }
     final dark = Theme.of(context).brightness == Brightness.dark;
     return Stack(
       children: [
         Positioned.fill(
           child: ExcludeSemantics(
             child: UiKitView(
-              key: ValueKey(dark),
+              key: ValueKey((dark, radius)),
               viewType: 'com.bgm.irena/navigation-glass',
               hitTestBehavior: PlatformViewHitTestBehavior.transparent,
               creationParams: {
                 'dark': dark,
+                'radius': radius,
                 'diagnostics': NetworkTiming.enabled,
               },
               creationParamsCodec: const StandardMessageCodec(),
+            ),
+          ),
+        ),
+        Positioned.fill(
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(radius),
+                color: (dark ? Colors.black : Colors.white).withValues(
+                  alpha: tintOpacity,
+                ),
+              ),
             ),
           ),
         ),
@@ -46,4 +79,60 @@ class IosFloatingTabBody extends InheritedWidget {
 
   @override
   bool updateShouldNotify(IosFloatingTabBody oldWidget) => false;
+}
+
+/// 保持命中范围不变，只让按钮内容在按下时缩小并轻弹复位。
+class IosGlassTapTarget extends StatefulWidget {
+  const IosGlassTapTarget({
+    super.key,
+    required this.child,
+    required this.onTap,
+    required this.borderRadius,
+    this.color = Colors.transparent,
+  });
+
+  final Widget child;
+  final VoidCallback? onTap;
+  final BorderRadius borderRadius;
+  final Color color;
+
+  @override
+  State<IosGlassTapTarget> createState() => _IosGlassTapTargetState();
+}
+
+class _IosGlassTapTargetState extends State<IosGlassTapTarget> {
+  bool _pressed = false;
+
+  @override
+  void didUpdateWidget(IosGlassTapTarget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.onTap == null) _pressed = false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reduce = AppMotionPolicy.reduce(context);
+    return Material(
+      color: widget.color,
+      borderRadius: widget.borderRadius,
+      child: InkWell(
+        borderRadius: widget.borderRadius,
+        onTap: widget.onTap,
+        onHighlightChanged: (value) {
+          if (widget.onTap != null && _pressed != value) {
+            setState(() => _pressed = value);
+          }
+        },
+        child: AnimatedScale(
+          scale: _pressed && !reduce ? .96 : 1,
+          duration:
+              reduce
+                  ? Duration.zero
+                  : Duration(milliseconds: _pressed ? 95 : 230),
+          curve: _pressed ? Curves.easeOutCubic : Curves.easeOutBack,
+          child: widget.child,
+        ),
+      ),
+    );
+  }
 }

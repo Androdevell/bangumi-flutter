@@ -9,7 +9,9 @@ import '../domain/use_cases/comment_submit_use_case.dart';
 import '../data/bangumi_repository.dart';
 import 'bangumi_rich_text.dart';
 import 'emoji_picker.dart';
+import '../app/app_motion.dart';
 import '../app/visual_style.dart';
+import 'ios_navigation_glass.dart';
 import 'liquid_glass.dart';
 
 class _UrlInputDialog extends StatefulWidget {
@@ -105,25 +107,57 @@ Future<String?> showCommentComposer(
   String target = '',
   String username = '',
   CommentComposerController? controller,
-}) => showModalBottomSheet<String>(
-  context: context,
-  isScrollControlled: true,
-  useSafeArea: true,
-  isDismissible: false,
-  enableDrag: false,
-  showDragHandle: false,
-  backgroundColor: AppVisualStyle.glass(context) ? Colors.transparent : null,
-  constraints: const BoxConstraints(maxWidth: 760),
-  builder:
-      (_) => _CommentComposer(
+}) {
+  final floating = IosGlassSurface.isIos(context);
+  final reduceMotion = AppMotionPolicy.reduce(context);
+  return showModalBottomSheet<String>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    isDismissible: false,
+    enableDrag: false,
+    showDragHandle: false,
+    backgroundColor:
+        floating || AppVisualStyle.glass(context) ? Colors.transparent : null,
+    barrierColor:
+        floating
+            ? Colors.black.withValues(
+              alpha:
+                  Theme.of(context).brightness == Brightness.dark ? .35 : .16,
+            )
+            : null,
+    sheetAnimationStyle:
+        reduceMotion
+            ? AnimationStyle.noAnimation
+            : floating
+            ? AnimationStyle(
+              duration: const Duration(milliseconds: 340),
+              reverseDuration: const Duration(milliseconds: 250),
+            )
+            : null,
+    constraints: const BoxConstraints(maxWidth: 760),
+    builder: (context) {
+      final editor = _CommentComposer(
         title: title,
         hint: hint,
         maxLength: maxLength,
         target: target,
         username: username,
         controller: controller,
-      ),
-);
+        floating: floating,
+      );
+      if (!floating || reduceMotion) return editor;
+      final animation = ModalRoute.of(context)!.animation!;
+      return ScaleTransition(
+        alignment: Alignment.bottomCenter,
+        scale: animation
+            .drive(CurveTween(curve: Curves.easeOutBack))
+            .drive(Tween(begin: .94, end: 1.0)),
+        child: editor,
+      );
+    },
+  );
+}
 
 class _CommentComposer extends StatefulWidget {
   const _CommentComposer({
@@ -133,10 +167,12 @@ class _CommentComposer extends StatefulWidget {
     required this.target,
     required this.username,
     this.controller,
+    required this.floating,
   });
   final String title, hint, target, username;
   final int maxLength;
   final CommentComposerController? controller;
+  final bool floating;
   @override
   State<_CommentComposer> createState() => _CommentComposerState();
 }
@@ -416,7 +452,12 @@ class _CommentComposerState extends State<_CommentComposer> {
           ),
         const SizedBox(height: 8),
         const Divider(height: 1),
-        if (_formatting) _toolbar(),
+        AnimatedSize(
+          alignment: Alignment.topCenter,
+          duration: AppMotionPolicy.duration(context, 220),
+          curve: Curves.easeOutCubic,
+          child: _formatting ? _toolbar() : const SizedBox.shrink(),
+        ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           child:
@@ -448,6 +489,13 @@ class _CommentComposerState extends State<_CommentComposer> {
                     maxLengthEnforcement: MaxLengthEnforcement.none,
                     decoration: InputDecoration(
                       hintText: widget.hint,
+                      filled: widget.floating ? true : null,
+                      fillColor:
+                          widget.floating
+                              ? Theme.of(
+                                context,
+                              ).colorScheme.surface.withValues(alpha: .58)
+                              : null,
                       counterText: '',
                       contentPadding: const EdgeInsets.all(16),
                       border: OutlineInputBorder(
@@ -537,7 +585,10 @@ class _CommentComposerState extends State<_CommentComposer> {
               FilledButton.icon(
                 onPressed:
                     _model.canSubmit
-                        ? () => _model.dispatch(SubmitComment())
+                        ? () {
+                          if (widget.floating) HapticFeedback.lightImpact();
+                          _model.dispatch(SubmitComment());
+                        }
                         : null,
                 icon:
                     _model.busy
@@ -560,16 +611,25 @@ class _CommentComposerState extends State<_CommentComposer> {
         },
         const SingleActivator(LogicalKeyboardKey.escape): _close,
       },
-      child: SingleChildScrollView(child: SafeArea(top: false, child: content)),
+      child: SingleChildScrollView(
+        child: SafeArea(top: false, bottom: !widget.floating, child: content),
+      ),
     );
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    final floatingGap =
+        widget.floating ? MediaQuery.paddingOf(context).bottom + 10 : 0.0;
+    final sideGap = widget.floating ? 12.0 : 0.0;
     return PopScope(
       canPop: _allowPop,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _close();
       },
       child: Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.viewInsetsOf(context).bottom,
+        padding: EdgeInsets.fromLTRB(
+          sideGap,
+          0,
+          sideGap,
+          keyboard + floatingGap,
         ),
         child: ConstrainedBox(
           key: const ValueKey('compact-comment-sheet'),
@@ -579,14 +639,21 @@ class _CommentComposerState extends State<_CommentComposer> {
               math.max(
                 0,
                 (MediaQuery.sizeOf(context).height -
-                        MediaQuery.viewInsetsOf(context).bottom -
+                        keyboard -
+                        floatingGap -
                         MediaQuery.paddingOf(context).top) *
                     .72,
               ),
             ),
           ),
           child:
-              AppVisualStyle.glass(context)
+              widget.floating
+                  ? IosGlassSurface(
+                    radius: 28,
+                    tintOpacity: .40,
+                    child: shortcuts,
+                  )
+                  : AppVisualStyle.glass(context)
                   ? LiquidGlassSurface(child: shortcuts)
                   : shortcuts,
         ),

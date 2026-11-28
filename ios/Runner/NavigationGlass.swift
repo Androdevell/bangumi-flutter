@@ -7,10 +7,11 @@ final class NavigationGlassFactory: NSObject, FlutterPlatformViewFactory {
     viewIdentifier viewId: Int64,
     arguments args: Any?
   ) -> FlutterPlatformView {
-    let settings = args as? [String: Bool]
+    let settings = args as? [String: Any]
     return NavigationGlass(
-      dark: settings?["dark"] == true,
-      diagnostics: settings?["diagnostics"] == true
+      dark: settings?["dark"] as? Bool == true,
+      radius: CGFloat(settings?["radius"] as? Double ?? 32),
+      diagnostics: settings?["diagnostics"] as? Bool == true
     )
   }
 
@@ -22,8 +23,8 @@ final class NavigationGlassFactory: NSObject, FlutterPlatformViewFactory {
 private final class NavigationGlass: NSObject, FlutterPlatformView {
   private let material: NavigationMaterial
 
-  init(dark: Bool, diagnostics: Bool) {
-    material = NavigationMaterial(dark: dark, diagnostics: diagnostics)
+  init(dark: Bool, radius: CGFloat, diagnostics: Bool) {
+    material = NavigationMaterial(dark: dark, radius: radius, diagnostics: diagnostics)
     super.init()
   }
 
@@ -33,13 +34,13 @@ private final class NavigationGlass: NSObject, FlutterPlatformView {
 private final class NavigationMaterial: UIVisualEffectView {
   private let diagnostics: Bool
 
-  init(dark: Bool, diagnostics: Bool) {
+  init(dark: Bool, radius: CGFloat, diagnostics: Bool) {
     self.diagnostics = diagnostics
     super.init(effect: nil)
     overrideUserInterfaceStyle = dark ? .dark : .light
     isUserInteractionEnabled = false
     accessibilityElementsHidden = true
-    layer.cornerRadius = 32
+    layer.cornerRadius = radius
     layer.cornerCurve = .continuous
     updateMaterial()
     NotificationCenter.default.addObserver(
@@ -59,7 +60,7 @@ private final class NavigationMaterial: UIVisualEffectView {
     } else if #available(iOS 26, *) {
       backgroundColor = .clear
       clipsToBounds = false
-      cornerConfiguration = .capsule(maximumRadius: 32)
+      cornerConfiguration = .capsule(maximumRadius: layer.cornerRadius)
       effect = UIGlassEffect(style: .clear)
       layer.borderColor = UIColor.white.withAlphaComponent(0.52).cgColor
       layer.borderWidth = 0.8

@@ -299,6 +299,40 @@ void main() {
     },
   );
   testWidgets(
+    'iOS comment editor floats above the keyboard and preserves the draft',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final controller = model();
+      edit(controller, 'A short comment');
+      await tester.pumpWidget(editorHost(controller, keyboard: 320));
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+
+      final panel = tester.getRect(
+        find.byKey(const ValueKey('compact-comment-sheet')),
+      );
+      expect(panel.left, greaterThan(0));
+      expect(panel.right, lessThan(390));
+      expect(panel.bottom, closeTo(844 - 320 - 10, 1));
+      expect(find.byKey(const ValueKey('comment-input')), findsOneWidget);
+
+      await tester.tap(find.text('取消'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('保留并关闭'));
+      await tester.pumpAndSettle();
+      expect(controller.state.value.text, 'A short comment');
+      expect(find.byKey(const ValueKey('comment-input')), findsNothing);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      controller.dispose();
+    },
+    variant: const TargetPlatformVariant({TargetPlatform.iOS}),
+  );
+
+  testWidgets(
     'notification page fits large Japanese text and does not mark by merely displaying',
     (tester) async {
       tester.view.physicalSize = const Size(360, 800);
