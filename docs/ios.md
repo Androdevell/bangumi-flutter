@@ -13,7 +13,7 @@ iOS 版复用 Android 和 Windows 的 Flutter 页面、主题和 Bangumi 接口�
 
 ## 构建产物
 
-GitHub 的 **iOS 26 build** 工作流产出 ARM64 未签名 IPA 和 SHA-256 校验文件，并在 iOS 26 模拟器上验证启动。默认构建用于公开预览。需要登录功能时，手动运行工作流并勾选 `with_oauth`。将两项原有 OAuth 字段和本地随机生成的 64 位十六进制 `artifact_password` 写入 JSON，保存到 Actions 密钥 `IOS_OAUTH_BUILD`。工作流只上传加密的分发文件。下载后可用 `openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in <分发文件> -out <tar 文件>` 解密，再核对 IPA 的 SHA-256。真机使用前需完成 Apple 签名。
+GitHub 的 **iOS 26 build** 工作流产出 ARM64 未签名 IPA 和 SHA-256 校验文件，并在 iOS 26 模拟器上验证启动。默认构建用于公开预览。需要登录功能时，手动运行工作流并勾选 `with_oauth`。将两项原有 OAuth 字段和本地随机生成的 64 位十六进制 `artifact_password` 写入 JSON，保存到 Actions 密钥 `IOS_OAUTH_BUILD`。工作流只上传加密的分发文件。用 `openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in <分发文件> -out <tar 文件>` 解密。使用 OpenSSL 3.2 或更新版本时加上 `-saltlen 8`。解压后核对 IPA 的 SHA-256。真机使用前需完成 Apple 签名。
 
 ## iOS 入口
 
