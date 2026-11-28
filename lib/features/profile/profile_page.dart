@@ -297,6 +297,7 @@ class _ProfilePageState extends State<ProfilePage> {
     final scheme = Theme.of(context).colorScheme;
     final strings = AppLocalizations.of(context);
     final user = widget.authService?.user;
+    final bottomInset = IosFloatingTabBody.bottomInsetOf(context);
     return SafeArea(
       bottom: bottomInset == 0,
       child: ContentFrame(
