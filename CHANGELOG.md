@@ -1,3 +1,8 @@
+## 1.3.8
+
+- iPhone 和 iPad 使用悬浮导航，iOS 26 接入系统 Liquid Glass。
+- iOS 首页、登录和站内图片共用 Bangumi 直连路径。
+
 ## 1.3.7
 
 - 新增 iOS 工程与 iOS 26 构建。支持 Keychain 会话、原图导出、图标切换和快捷指令打开站内链接。

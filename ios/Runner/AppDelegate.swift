@@ -15,6 +15,9 @@ import UIKit
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
     GeneratedPluginRegistrant.register(with: self)
+    registrar(forPlugin: "BangumiNavigationGlass")?.register(
+      NavigationGlassFactory(), withId: "com.bgm.irena/navigation-glass"
+    )
     if let controller = window?.rootViewController as? FlutterViewController {
       registerChannels(controller)
     }

@@ -7,6 +7,31 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets(
+    'iOS floats all five destinations in the classic theme',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(BangumiApp(repository: _FakeRepository()));
+      await tester.pumpAndSettle();
+
+      final bar = find.byType(NavigationBar);
+      final bounds = tester.getRect(bar);
+      expect(bounds.left, greaterThan(0));
+      expect(bounds.right, lessThan(390));
+      expect(bounds.bottom, lessThan(844));
+      expect(find.byType(NavigationDestination), findsNWidgets(5));
+      await tester.tap(find.text('浏览'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<NavigationBar>(bar).selectedIndex, 2);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+    variant: const TargetPlatformVariant({TargetPlatform.iOS}),
+  );
+
   testWidgets('shows the adaptive Bangumi shell', (tester) async {
     tester.view.physicalSize = const Size(1080, 1920);
     tester.view.devicePixelRatio = 2;

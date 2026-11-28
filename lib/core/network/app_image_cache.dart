@@ -7,7 +7,7 @@ import 'android_image_file_service.dart';
 import 'safe_image_file_service.dart';
 import 'quota_cache_manager.dart';
 import 'platform_http_client.dart';
-import 'windows_direct_client.dart';
+import 'bangumi_direct_client.dart';
 import '../cache/managed_image_file_system.dart';
 import '../cache/cache_storage.dart';
 
@@ -39,9 +39,10 @@ abstract final class AppImageCache {
             : SafeImageFileService(
               client,
               lookup:
-                  Platform.isWindows &&
-                          windowsNetworkMode == WindowsNetworkMode.direct
-                      ? resolveWindowsDirectHost
+                  Platform.isIOS ||
+                          (Platform.isWindows &&
+                              windowsNetworkMode == WindowsNetworkMode.direct)
+                      ? resolveBangumiDirectHost
                       : null,
             );
     service.concurrentFetches = 3;

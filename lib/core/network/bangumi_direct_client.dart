@@ -136,8 +136,49 @@ class BangumiDirectDns {
 }
 
 final _sharedDirectDns = BangumiDirectDns();
-Future<List<InternetAddress>> resolveWindowsDirectHost(String host) =>
+Future<List<InternetAddress>> resolveBangumiDirectHost(String host) =>
     _sharedDirectDns.lookup(host);
+
+/// iOS 只对 Bangumi 的 HTTPS 请求使用专门的直连路径。其余站点沿用普通连接。
+http.Client createIosBangumiClient() {
+  bool isBangumi(Uri uri) =>
+      uri.scheme == 'https' &&
+      uri.port == 443 &&
+      BangumiDirectDns.hosts.contains(uri.host);
+
+  final sockets =
+      HttpClient()
+        ..userAgent = browserUserAgent
+        ..connectionTimeout = const Duration(seconds: 8)
+        ..findProxy =
+            (uri) =>
+                isBangumi(uri)
+                    ? 'DIRECT'
+                    : HttpClient.findProxyFromEnvironment(uri);
+  sockets.connectionFactory = (uri, proxy, port) async {
+    if (proxy != null && port != null) {
+      return Socket.startConnect(proxy, port);
+    }
+    if (isBangumi(uri)) {
+      try {
+        final addresses = await resolveBangumiDirectHost(uri.host);
+        return await _connectBangumiHttps(
+          uri,
+          addresses.take(2),
+          handshakeTimeout: const Duration(seconds: 2),
+        );
+      } on IOException {
+        // 系统解析能为 IPv6-only 网络提供 DNS64 地址。
+      } on TimeoutException {
+        // 尝试系统连接之前，兼容握手的临时 socket 已关闭。
+      }
+    }
+    return uri.scheme == 'https'
+        ? SecureSocket.startConnect(uri.host, uri.port)
+        : Socket.startConnect(uri.host, uri.port);
+  };
+  return IOClient(sockets);
+}
 
 http.Client createWindowsDirectClient() {
   final dns = _sharedDirectDns;
@@ -155,25 +196,7 @@ http.Client createWindowsDirectClient() {
       throw const SocketException('Unsafe destination');
     }
     if (uri.scheme == 'https' && BangumiDirectDns.hosts.contains(uri.host)) {
-      Object? lastError;
-      for (final address in addresses.take(3)) {
-        ConnectionTask<Socket>? task;
-        try {
-          task = await directTlsConnection([address], uri.port);
-          final secure = await authenticateConnection(
-            uri,
-            task,
-          ).socket.timeout(const Duration(seconds: 4));
-          return ConnectionTask.fromSocket(
-            Future.value(secure),
-            secure.destroy,
-          );
-        } on Object catch (error) {
-          task?.cancel();
-          lastError = error;
-        }
-      }
-      throw lastError ?? const SocketException('Direct TLS unavailable');
+      return _connectBangumiHttps(uri, addresses.take(3));
     }
     return authenticateConnection(
       uri,
@@ -181,6 +204,30 @@ http.Client createWindowsDirectClient() {
     );
   };
   return IOClient(sockets);
+}
+
+Future<ConnectionTask<Socket>> _connectBangumiHttps(
+  Uri uri,
+  Iterable<InternetAddress> addresses, {
+  Duration handshakeTimeout = const Duration(seconds: 4),
+}) async {
+  Object? lastError;
+  for (final address in addresses) {
+    if (!isPublicAddress(address)) continue;
+    ConnectionTask<Socket>? task;
+    try {
+      task = await directTlsConnection([address], uri.port);
+      final secure = await authenticateConnection(
+        uri,
+        task,
+      ).socket.timeout(handshakeTimeout);
+      return ConnectionTask.fromSocket(Future.value(secure), secure.destroy);
+    } on Object catch (error) {
+      task?.cancel();
+      lastError = error;
+    }
+  }
+  throw lastError ?? const SocketException('Direct TLS unavailable');
 }
 
 /// 一次性、仅回环的加密字节转发；TLS 和证书验证仍由 HttpClient 使用原域名完成。

@@ -7,7 +7,7 @@ import 'package:http/io_client.dart';
 import 'windows_system_client.dart';
 import '../app_identity.dart';
 import 'bounded_response.dart';
-import 'windows_direct_client.dart';
+import 'bangumi_direct_client.dart';
 
 enum WindowsNetworkMode { system, direct }
 
@@ -18,6 +18,10 @@ const _userAgent = browserUserAgent;
 http.Client createPlatformHttpClient() {
   if (Platform.isAndroid) {
     return AndroidBangumiHttpClient();
+  }
+
+  if (Platform.isIOS) {
+    return createIosBangumiClient();
   }
 
   if (Platform.isWindows) {

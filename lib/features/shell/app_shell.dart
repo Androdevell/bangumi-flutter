@@ -1,5 +1,8 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 
+import '../../app/app_motion.dart';
 import '../../core/app_strings.dart';
 import '../../core/auth/auth_service.dart';
 import '../../core/localization/app_localizations.dart';
@@ -13,6 +16,7 @@ import '../timeline/timeline_page.dart';
 import '../notifications/notification_host.dart';
 import '../../app/visual_style.dart';
 import '../../widgets/liquid_glass.dart';
+import '../../widgets/ios_navigation_glass.dart';
 
 class AppShell extends StatefulWidget {
   const AppShell({
@@ -163,7 +167,8 @@ class _AppShellState extends State<AppShell> {
       },
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final showRail = constraints.maxWidth >= 760;
+          final ios = Theme.of(context).platform == TargetPlatform.iOS;
+          final showRail = constraints.maxWidth >= 760 && !ios;
           final extendRail = constraints.maxWidth >= 1180;
           final glass = AppVisualStyle.glass(context);
           final pages = _pages;
@@ -185,7 +190,16 @@ class _AppShellState extends State<AppShell> {
           );
 
           if (!showRail) {
+            final floating = glass || ios;
+            final nativeGlass =
+                ios &&
+                Platform.isIOS &&
+                !MediaQuery.highContrastOf(context) &&
+                !AppMotionPolicy.reduce(context);
             final navigation = NavigationBar(
+              backgroundColor: floating ? Colors.transparent : null,
+              surfaceTintColor: floating ? Colors.transparent : null,
+              elevation: floating ? 0 : null,
               selectedIndex: _selectedIndex,
               onDestinationSelected: _select,
               destinations: [
@@ -198,21 +212,25 @@ class _AppShellState extends State<AppShell> {
               ],
             );
             return Scaffold(
-              extendBody: glass,
+              extendBody: floating,
               body: content,
               bottomNavigationBar:
-                  glass
+                  floating
                       ? SafeArea(
+                        top: false,
                         minimum: const EdgeInsets.fromLTRB(12, 0, 12, 10),
                         child: Align(
                           heightFactor: 1,
                           child: ConstrainedBox(
                             constraints: const BoxConstraints(maxWidth: 640),
-                            child: LiquidGlassSurface(
-                              blur: true,
-                              radius: 32,
-                              child: navigation,
-                            ),
+                            child:
+                                nativeGlass
+                                    ? IosNavigationGlass(child: navigation)
+                                    : LiquidGlassSurface(
+                                      blur: true,
+                                      radius: 32,
+                                      child: navigation,
+                                    ),
                           ),
                         ),
                       )

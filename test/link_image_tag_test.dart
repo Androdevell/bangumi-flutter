@@ -7,7 +7,7 @@ import 'package:http/testing.dart';
 import 'package:bangumi_flutter/core/navigation/bangumi_link.dart';
 import 'package:bangumi_flutter/core/network/api_client.dart';
 import 'package:bangumi_flutter/core/network/public_address.dart';
-import 'package:bangumi_flutter/core/network/windows_direct_client.dart';
+import 'package:bangumi_flutter/core/network/bangumi_direct_client.dart';
 import 'package:bangumi_flutter/data/bangumi_repository.dart';
 import 'package:bangumi_flutter/data/repositories/remote_episode_progress_repository.dart';
 import 'package:bangumi_flutter/domain/repositories/tag_repository.dart';

@@ -1,4 +1,12 @@
 {
+  "v1.3.8": {
+    "features": [
+      "iOS 使用悬浮底部导航，iOS 26 使用原生 Liquid Glass。"
+    ],
+    "fixes": [
+      "为 iOS 的 Bangumi 请求加入直连兼容，覆盖首页、登录和站内图片。"
+    ]
+  },
   "v1.3.7": {
     "features": [
       "新增 iOS 工程与 iOS 26 构建，支持 Keychain 会话、原图导出、图标切换和快捷指令打开站内链接。"

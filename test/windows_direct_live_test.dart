@@ -1,21 +1,25 @@
 import 'dart:io';
 import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:bangumi_flutter/core/network/windows_direct_client.dart';
+import 'package:bangumi_flutter/core/network/bangumi_direct_client.dart';
 import 'package:bangumi_flutter/core/network/image_transport.dart';
-import 'package:bangumi_flutter/core/network/safe_image_file_service.dart';
 import 'package:bangumi_flutter/core/models.dart';
+import 'temp_cache_fixture.dart';
 
 void main() {
+  const iosTransport = bool.fromEnvironment('BGM_IOS_TRANSPORT_PROBE');
+  final createClient =
+      iosTransport ? createIosBangumiClient : createWindowsDirectClient;
   test(
-    'Windows direct API and image probe (explicit opt-in)',
+    '${iosTransport ? 'iOS' : 'Windows'} direct API and image probe',
     () async {
-      final client = createWindowsDirectClient();
+      final client = createClient();
       String? cover;
       addTearDown(client.close);
       for (final url in [
         'https://next.bgm.tv/p1/calendar',
         'https://lain.bgm.tv/pic/photo/l/19/57/138463_iJH12.jpg',
+        if (iosTransport) 'https://bgm.tv/login',
       ]) {
         final clock = Stopwatch()..start();
         final response = await client
@@ -39,20 +43,26 @@ void main() {
           print('calendar image: $cover');
         }
       }
-      final images = ImageTransport(createWindowsDirectClient());
+      final images = ImageTransport(createClient());
       addTearDown(images.close);
       // ignore: avoid_print
-      print('image DNS: ${await InternetAddress.lookup('lain.bgm.tv')}');
-      final response = await SafeImageFileService(
+      print('image DNS: ${await resolveBangumiDirectHost('lain.bgm.tv')}');
+      final service = fixtureImageService(
         images,
-      ).get('https://lain.bgm.tv/pic/photo/l/19/57/138463_iJH12.jpg');
+        lookup: resolveBangumiDirectHost,
+      );
+      final response = await service.get(
+        'https://lain.bgm.tv/pic/photo/l/19/57/138463_iJH12.jpg',
+      );
       expect(response.statusCode, 200);
       expect(await response.content.expand((v) => v).length, greaterThan(0));
-      final poster = await SafeImageFileService(images).get(cover!);
+      final poster = await service.get(cover!);
       expect(poster.statusCode, 200);
       expect(await poster.content.expand((v) => v).length, greaterThan(0));
     },
     skip:
-        !Platform.isWindows || Platform.environment['BGM_LIVE_NETWORK'] != '1',
+        !iosTransport &&
+        (!Platform.isWindows ||
+            Platform.environment['BGM_LIVE_NETWORK'] != '1'),
   );
 }
