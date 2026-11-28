@@ -324,7 +324,7 @@ class _IosFloatingNavigation extends StatelessWidget {
 
   Widget _surface(Widget child) =>
       nativeGlass
-          ? IosNavigationGlass(child: child)
+          ? IosNavigationGlass(overLandscape: selectedIndex == 0, child: child)
           : LiquidGlassSurface(blur: true, radius: height / 2, child: child);
 
   Widget _button(BuildContext context, int index) {
@@ -351,7 +351,9 @@ class _IosFloatingNavigation extends StatelessWidget {
           child: Material(
             color:
                 selected
-                    ? colors.primaryContainer.withAlpha(205)
+                    ? colors.primaryContainer.withAlpha(
+                      nativeGlass && selectedIndex == 0 ? 102 : 205,
+                    )
                     : Colors.transparent,
             borderRadius: shape,
             child: InkWell(

@@ -22,18 +22,25 @@ class SpringLandscape extends StatelessWidget {
         fit: StackFit.expand,
         children: [
           ColoredBox(color: surface),
-          Image.asset(
-            _springArt,
-            fit: BoxFit.cover,
-            alignment: footer ? Alignment.topRight : Alignment.center,
-            opacity: AlwaysStoppedAnimation(
-              dark
-                  ? .18
-                  : footer
-                  ? .38
-                  : .85,
+          if (footer)
+            ClipRect(
+              child: FractionallySizedBox(
+                widthFactor: 1.65,
+                alignment: Alignment.centerRight,
+                child: Image.asset(
+                  _springArt,
+                  fit: BoxFit.cover,
+                  alignment: const Alignment(1, -.64),
+                  opacity: AlwaysStoppedAnimation(dark ? .38 : 1),
+                ),
+              ),
+            )
+          else
+            Image.asset(
+              _springArt,
+              fit: BoxFit.cover,
+              opacity: AlwaysStoppedAnimation(dark ? .18 : .85),
             ),
-          ),
           DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
@@ -41,13 +48,13 @@ class SpringLandscape extends StatelessWidget {
                 end: Alignment.bottomCenter,
                 colors:
                     footer
-                        ? [surface, surface.withAlpha(30)]
+                        ? [surface, surface.withAlpha(12), surface.withAlpha(0)]
                         : [
                           surface.withAlpha(10),
                           surface.withAlpha(0),
                           surface,
                         ],
-                stops: footer ? null : const [0, .72, 1],
+                stops: footer ? const [0, .25, 1] : const [0, .72, 1],
               ),
             ),
           ),
