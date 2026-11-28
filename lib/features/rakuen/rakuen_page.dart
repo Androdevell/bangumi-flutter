@@ -6,6 +6,7 @@ import '../../core/models.dart';
 import '../../core/network/app_image_cache.dart';
 import '../../data/bangumi_repository.dart';
 import '../../widgets/common.dart';
+import '../../widgets/ios_navigation_glass.dart';
 import '../character/character_detail_page.dart';
 import '../episode/episode_comments_page.dart';
 import '../subject/subject_detail_page.dart';
@@ -190,6 +191,7 @@ class _RakuenPageState extends State<RakuenPage> {
     return DefaultTabController(
       length: 2,
       child: SafeArea(
+        bottom: IosFloatingTabBody.bottomInsetOf(context) == 0,
         child: Column(
           children: [
             TabBar(
@@ -221,75 +223,79 @@ class _RakuenPageState extends State<RakuenPage> {
     );
   }
 
-  Widget _discussions(BuildContext context) => SafeArea(
-    child: ContentFrame(
-      maxWidth: 980,
-      child: FutureBuilder<List<Topic>>(
-        future: _topics,
-        builder: (context, snapshot) {
-          final topics = snapshot.data ?? const <Topic>[];
-          return RefreshIndicator(
-            onRefresh: _reload,
-            child: ListView(
-              key: const PageStorageKey('rakuen-scroll'),
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(24, 22, 24, 30),
-              children: [
-                PageHeader(
-                  title: AppStrings.rakuen,
-                  subtitle: '全站实时讨论与章节动态',
-                  actions: [
-                    IconButton.filledTonal(
-                      tooltip: '刷新',
-                      onPressed: _reload,
-                      icon: const Icon(Icons.refresh_rounded),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 18),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      for (var index = 0; index < _categories.length; index++)
-                        Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: ChoiceChip(
-                            avatar: Icon(_categories[index].$3, size: 17),
-                            label: Text(_categories[index].$1),
-                            selected: _category == index,
-                            onSelected:
-                                _categories[index].$2 == 'my_group' &&
-                                        !widget.repository.isLoggedIn
-                                    ? null
-                                    : (_) => _select(index),
-                          ),
-                        ),
+  Widget _discussions(BuildContext context) {
+    final bottomInset = IosFloatingTabBody.bottomInsetOf(context);
+    return SafeArea(
+      bottom: bottomInset == 0,
+      child: ContentFrame(
+        maxWidth: 980,
+        child: FutureBuilder<List<Topic>>(
+          future: _topics,
+          builder: (context, snapshot) {
+            final topics = snapshot.data ?? const <Topic>[];
+            return RefreshIndicator(
+              onRefresh: _reload,
+              child: ListView(
+                key: const PageStorageKey('rakuen-scroll'),
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: EdgeInsets.fromLTRB(24, 22, 24, 30 + bottomInset),
+                children: [
+                  PageHeader(
+                    title: AppStrings.rakuen,
+                    subtitle: '全站实时讨论与章节动态',
+                    actions: [
+                      IconButton.filledTonal(
+                        tooltip: '刷新',
+                        onPressed: _reload,
+                        icon: const Icon(Icons.refresh_rounded),
+                      ),
                     ],
                   ),
-                ),
-                const SizedBox(height: 14),
-                if (snapshot.connectionState != ConnectionState.done &&
-                    topics.isEmpty)
-                  const LoadingView()
-                else if (snapshot.hasError && topics.isEmpty)
-                  NetworkErrorView(error: snapshot.error!, onRetry: _reload)
-                else if (topics.isEmpty)
-                  const EmptyView(message: '暂无讨论')
-                else
-                  for (final topic in topics)
-                    _TopicTile(
-                      topic: topic,
-                      onTap: () => _openTopic(topic),
-                      onUserTap: () => _openUser(topic.creatorUsername),
+                  const SizedBox(height: 18),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (var index = 0; index < _categories.length; index++)
+                          Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: ChoiceChip(
+                              avatar: Icon(_categories[index].$3, size: 17),
+                              label: Text(_categories[index].$1),
+                              selected: _category == index,
+                              onSelected:
+                                  _categories[index].$2 == 'my_group' &&
+                                          !widget.repository.isLoggedIn
+                                      ? null
+                                      : (_) => _select(index),
+                            ),
+                          ),
+                      ],
                     ),
-              ],
-            ),
-          );
-        },
+                  ),
+                  const SizedBox(height: 14),
+                  if (snapshot.connectionState != ConnectionState.done &&
+                      topics.isEmpty)
+                    const LoadingView()
+                  else if (snapshot.hasError && topics.isEmpty)
+                    NetworkErrorView(error: snapshot.error!, onRetry: _reload)
+                  else if (topics.isEmpty)
+                    const EmptyView(message: '暂无讨论')
+                  else
+                    for (final topic in topics)
+                      _TopicTile(
+                        topic: topic,
+                        onTap: () => _openTopic(topic),
+                        onUserTap: () => _openUser(topic.creatorUsername),
+                      ),
+                ],
+              ),
+            );
+          },
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _TopicTile extends StatelessWidget {

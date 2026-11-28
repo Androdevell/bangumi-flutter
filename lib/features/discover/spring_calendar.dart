@@ -8,9 +8,8 @@ import '../notifications/notification_host.dart';
 
 const _springArt = 'assets/branding/discover_spring.png';
 
-class SpringLandscape extends StatelessWidget {
-  const SpringLandscape({super.key, this.footer = false});
-  final bool footer;
+class _SpringLandscape extends StatelessWidget {
+  const _SpringLandscape();
 
   @override
   Widget build(BuildContext context) {
@@ -22,39 +21,18 @@ class SpringLandscape extends StatelessWidget {
         fit: StackFit.expand,
         children: [
           ColoredBox(color: surface),
-          if (footer)
-            ClipRect(
-              child: FractionallySizedBox(
-                widthFactor: 1.65,
-                alignment: Alignment.centerRight,
-                child: Image.asset(
-                  _springArt,
-                  fit: BoxFit.cover,
-                  alignment: const Alignment(1, -.64),
-                  opacity: AlwaysStoppedAnimation(dark ? .38 : 1),
-                ),
-              ),
-            )
-          else
-            Image.asset(
-              _springArt,
-              fit: BoxFit.cover,
-              opacity: AlwaysStoppedAnimation(dark ? .18 : .85),
-            ),
+          Image.asset(
+            _springArt,
+            fit: BoxFit.cover,
+            opacity: AlwaysStoppedAnimation(dark ? .18 : .85),
+          ),
           DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors:
-                    footer
-                        ? [surface, surface.withAlpha(12), surface.withAlpha(0)]
-                        : [
-                          surface.withAlpha(10),
-                          surface.withAlpha(0),
-                          surface,
-                        ],
-                stops: footer ? const [0, .25, 1] : const [0, .72, 1],
+                colors: [surface.withAlpha(10), surface.withAlpha(0), surface],
+                stops: const [0, .72, 1],
               ),
             ),
           ),
@@ -93,7 +71,7 @@ class SpringCalendarHeader extends StatelessWidget {
       children: [
         Stack(
           children: [
-            const Positioned.fill(child: SpringLandscape()),
+            const Positioned.fill(child: _SpringLandscape()),
             Padding(
               padding: EdgeInsets.fromLTRB(
                 17,

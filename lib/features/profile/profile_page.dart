@@ -14,6 +14,7 @@ import '../../core/settings/theme_preferences.dart';
 import '../../core/update/app_update_service.dart';
 import '../../data/bangumi_repository.dart';
 import '../../widgets/common.dart';
+import '../../widgets/ios_navigation_glass.dart';
 import '../../widgets/windows_network_setting.dart';
 import '../../widgets/third_party_preview_setting.dart';
 import '../../widgets/rich_comment_image.dart';
@@ -297,11 +298,12 @@ class _ProfilePageState extends State<ProfilePage> {
     final strings = AppLocalizations.of(context);
     final user = widget.authService?.user;
     return SafeArea(
+      bottom: bottomInset == 0,
       child: ContentFrame(
         maxWidth: 960,
         child: ListView(
           key: const PageStorageKey('profile-scroll'),
-          padding: const EdgeInsets.fromLTRB(24, 22, 24, 30),
+          padding: EdgeInsets.fromLTRB(24, 22, 24, 30 + bottomInset),
           children: [
             PageHeader(
               title: strings.t('profile'),

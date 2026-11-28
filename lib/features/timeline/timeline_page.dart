@@ -7,6 +7,7 @@ import '../../core/localization/app_localizations.dart';
 import '../../core/network/app_image_cache.dart';
 import '../../data/bangumi_repository.dart';
 import '../../widgets/common.dart';
+import '../../widgets/ios_navigation_glass.dart';
 import '../../widgets/bangumi_rich_text.dart';
 import '../community/reaction_picker.dart';
 import '../subject/subject_detail_page.dart';
@@ -71,83 +72,89 @@ class _TimelinePageState extends State<TimelinePage> {
   }
 
   @override
-  Widget build(BuildContext context) => SafeArea(
-    child: ContentFrame(
-      maxWidth: 940,
-      child: FutureBuilder<List<TimelineEntry>>(
-        future: _entries,
-        builder: (context, snapshot) {
-          final entries = snapshot.data ?? const <TimelineEntry>[];
-          return RefreshIndicator(
-            onRefresh: _reload,
-            child: ListView(
-              key: const PageStorageKey('timeline-scroll'),
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(24, 22, 24, 30),
-              children: [
-                PageHeader(
-                  title: AppStrings.timeline,
-                  subtitle: '收藏、进度、吐槽与社区动态',
-                  actions: [
-                    IconButton.filledTonal(
-                      tooltip: '刷新',
-                      onPressed: _reload,
-                      icon: const Icon(Icons.refresh_rounded),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 20),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: SegmentedButton<int>(
-                    segments: [
-                      const ButtonSegment(
-                        value: 0,
-                        label: Text('全部'),
-                        icon: Icon(Icons.public_rounded),
-                      ),
-                      ButtonSegment(
-                        value: 1,
-                        label: const Text('好友'),
-                        icon: const Icon(Icons.people_outline_rounded),
-                        enabled: widget.repository.isLoggedIn,
-                      ),
-                      const ButtonSegment(
-                        value: 2,
-                        label: Text('吐槽'),
-                        icon: Icon(Icons.chat_bubble_outline_rounded),
+  Widget build(BuildContext context) {
+    final bottomInset = IosFloatingTabBody.bottomInsetOf(context);
+    return SafeArea(
+      bottom: bottomInset == 0,
+      child: ContentFrame(
+        maxWidth: 940,
+        child: FutureBuilder<List<TimelineEntry>>(
+          future: _entries,
+          builder: (context, snapshot) {
+            final entries = snapshot.data ?? const <TimelineEntry>[];
+            return RefreshIndicator(
+              onRefresh: _reload,
+              child: ListView(
+                key: const PageStorageKey('timeline-scroll'),
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: EdgeInsets.fromLTRB(24, 22, 24, 30 + bottomInset),
+                children: [
+                  PageHeader(
+                    title: AppStrings.timeline,
+                    subtitle: '收藏、进度、吐槽与社区动态',
+                    actions: [
+                      IconButton.filledTonal(
+                        tooltip: '刷新',
+                        onPressed: _reload,
+                        icon: const Icon(Icons.refresh_rounded),
                       ),
                     ],
-                    selected: {_filter},
-                    showSelectedIcon: false,
-                    onSelectionChanged: (value) => _select(value.first),
                   ),
-                ),
-                const SizedBox(height: 18),
-                if (_filter == 2)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: Text(
-                      AppLocalizations.of(context).t('timelineLocalFilterHint'),
-                      style: Theme.of(context).textTheme.bodySmall,
+                  const SizedBox(height: 20),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: SegmentedButton<int>(
+                      segments: [
+                        const ButtonSegment(
+                          value: 0,
+                          label: Text('全部'),
+                          icon: Icon(Icons.public_rounded),
+                        ),
+                        ButtonSegment(
+                          value: 1,
+                          label: const Text('好友'),
+                          icon: const Icon(Icons.people_outline_rounded),
+                          enabled: widget.repository.isLoggedIn,
+                        ),
+                        const ButtonSegment(
+                          value: 2,
+                          label: Text('吐槽'),
+                          icon: Icon(Icons.chat_bubble_outline_rounded),
+                        ),
+                      ],
+                      selected: {_filter},
+                      showSelectedIcon: false,
+                      onSelectionChanged: (value) => _select(value.first),
                     ),
                   ),
-                if (snapshot.connectionState != ConnectionState.done &&
-                    entries.isEmpty)
-                  const LoadingView()
-                else if (snapshot.hasError && entries.isEmpty)
-                  NetworkErrorView(error: snapshot.error!, onRetry: _reload)
-                else if (entries.isEmpty)
-                  EmptyView(message: _filter == 1 ? '登录后可查看好友动态' : '暂无动态')
-                else
-                  ..._buildGroupedEntries(entries),
-              ],
-            ),
-          );
-        },
+                  const SizedBox(height: 18),
+                  if (_filter == 2)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Text(
+                        AppLocalizations.of(
+                          context,
+                        ).t('timelineLocalFilterHint'),
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
+                  if (snapshot.connectionState != ConnectionState.done &&
+                      entries.isEmpty)
+                    const LoadingView()
+                  else if (snapshot.hasError && entries.isEmpty)
+                    NetworkErrorView(error: snapshot.error!, onRetry: _reload)
+                  else if (entries.isEmpty)
+                    EmptyView(message: _filter == 1 ? '登录后可查看好友动态' : '暂无动态')
+                  else
+                    ..._buildGroupedEntries(entries),
+                ],
+              ),
+            );
+          },
+        ),
       ),
-    ),
-  );
+    );
+  }
 
   List<Widget> _buildGroupedEntries(List<TimelineEntry> entries) {
     final widgets = <Widget>[];

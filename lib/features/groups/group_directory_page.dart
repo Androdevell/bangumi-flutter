@@ -7,6 +7,7 @@ import '../../domain/models/group_models.dart';
 import '../../domain/repositories/group_repository.dart';
 import '../../widgets/bangumi_rich_text.dart';
 import '../../widgets/common.dart';
+import '../../widgets/ios_navigation_glass.dart';
 import '../rakuen/topic_detail_page.dart';
 import 'group_controller.dart';
 
@@ -42,7 +43,11 @@ class _GroupDirectoryPageState extends State<GroupDirectoryPage> {
           onRefresh: () => _model.load(reset: true),
           child: ListView(
             key: PageStorageKey('groups:${_model.mode}:${_model.sort}'),
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(20).add(
+              EdgeInsets.only(
+                bottom: IosFloatingTabBody.bottomInsetOf(context),
+              ),
+            ),
             physics: const AlwaysScrollableScrollPhysics(),
             children: [
               Wrap(

@@ -6,6 +6,7 @@ import 'spring_calendar.dart';
 import '../../core/models.dart';
 import '../../data/bangumi_repository.dart';
 import '../../widgets/common.dart';
+import '../../widgets/ios_navigation_glass.dart';
 import '../../widgets/subject_card.dart';
 import '../search/subject_search_delegate.dart';
 import '../subject/subject_navigation.dart';
@@ -56,9 +57,10 @@ class _DiscoverPageState extends State<DiscoverPage> {
       _ => _dayLabels,
     };
     final spring = Theme.of(context).platform == TargetPlatform.iOS;
-    final content = SafeArea(
+    final bottomInset = IosFloatingTabBody.bottomInsetOf(context);
+    return SafeArea(
       top: !spring,
-      bottom: !spring,
+      bottom: bottomInset == 0,
       child: ContentFrame(
         child: ListenableBuilder(
           listenable: _controller,
@@ -290,32 +292,15 @@ class _DiscoverPageState extends State<DiscoverPage> {
                       ),
                     ),
                   if (spring)
-                    const SliverToBoxAdapter(child: SizedBox(height: 12)),
+                    SliverToBoxAdapter(
+                      child: SizedBox(height: bottomInset + 12),
+                    ),
                 ],
               ),
             );
           },
         ),
       ),
-    );
-    if (!spring) return content;
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        ColoredBox(color: Theme.of(context).colorScheme.surface),
-        const Align(
-          alignment: Alignment.bottomCenter,
-          child: SizedBox(
-            height: 120,
-            width: double.infinity,
-            child: SpringLandscape(footer: true),
-          ),
-        ),
-        Positioned.fill(
-          bottom: MediaQuery.paddingOf(context).bottom + 8,
-          child: content,
-        ),
-      ],
     );
   }
 

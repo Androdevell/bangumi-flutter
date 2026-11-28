@@ -10,7 +10,6 @@ final class NavigationGlassFactory: NSObject, FlutterPlatformViewFactory {
     let settings = args as? [String: Bool]
     return NavigationGlass(
       dark: settings?["dark"] == true,
-      overLandscape: settings?["overLandscape"] == true,
       diagnostics: settings?["diagnostics"] == true
     )
   }
@@ -23,8 +22,8 @@ final class NavigationGlassFactory: NSObject, FlutterPlatformViewFactory {
 private final class NavigationGlass: NSObject, FlutterPlatformView {
   private let material: NavigationMaterial
 
-  init(dark: Bool, overLandscape: Bool, diagnostics: Bool) {
-    material = NavigationMaterial(dark: dark, overLandscape: overLandscape, diagnostics: diagnostics)
+  init(dark: Bool, diagnostics: Bool) {
+    material = NavigationMaterial(dark: dark, diagnostics: diagnostics)
     super.init()
   }
 
@@ -33,10 +32,8 @@ private final class NavigationGlass: NSObject, FlutterPlatformView {
 
 private final class NavigationMaterial: UIVisualEffectView {
   private let diagnostics: Bool
-  private let overLandscape: Bool
 
-  init(dark: Bool, overLandscape: Bool, diagnostics: Bool) {
-    self.overLandscape = overLandscape
+  init(dark: Bool, diagnostics: Bool) {
     self.diagnostics = diagnostics
     super.init(effect: nil)
     overrideUserInterfaceStyle = dark ? .dark : .light
@@ -63,11 +60,9 @@ private final class NavigationMaterial: UIVisualEffectView {
       backgroundColor = .clear
       clipsToBounds = false
       cornerConfiguration = .capsule(maximumRadius: 32)
-      effect = UIGlassEffect(style: overLandscape ? .clear : .regular)
-      if overLandscape {
-        layer.borderColor = UIColor.white.withAlphaComponent(0.52).cgColor
-        layer.borderWidth = 0.8
-      }
+      effect = UIGlassEffect(style: .clear)
+      layer.borderColor = UIColor.white.withAlphaComponent(0.52).cgColor
+      layer.borderWidth = 0.8
       if diagnostics { NSLog("BangumiPerf phase=native-liquid-glass") }
     } else {
       backgroundColor = .clear

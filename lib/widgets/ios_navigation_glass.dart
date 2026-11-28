@@ -6,14 +6,9 @@ import '../core/diagnostics/network_timing.dart';
 
 /// 原生材质只占导航栏面积，图标、焦点和选中状态由 Flutter 管理。
 class IosNavigationGlass extends StatelessWidget {
-  const IosNavigationGlass({
-    super.key,
-    required this.child,
-    required this.overLandscape,
-  });
+  const IosNavigationGlass({super.key, required this.child});
 
   final Widget child;
-  final bool overLandscape;
 
   @override
   Widget build(BuildContext context) {
@@ -23,12 +18,11 @@ class IosNavigationGlass extends StatelessWidget {
         Positioned.fill(
           child: ExcludeSemantics(
             child: UiKitView(
-              key: ValueKey((dark, overLandscape)),
+              key: ValueKey(dark),
               viewType: 'com.bgm.irena/navigation-glass',
               hitTestBehavior: PlatformViewHitTestBehavior.transparent,
               creationParams: {
                 'dark': dark,
-                'overLandscape': overLandscape,
                 'diagnostics': NetworkTiming.enabled,
               },
               creationParamsCodec: const StandardMessageCodec(),
@@ -39,4 +33,17 @@ class IosNavigationGlass extends StatelessWidget {
       ],
     );
   }
+}
+
+/// 底栏覆盖滚动视口，末尾留出同等空间，让最后一项仍可滚到玻璃上方。
+class IosFloatingTabBody extends InheritedWidget {
+  const IosFloatingTabBody({super.key, required super.child});
+
+  static double bottomInsetOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<IosFloatingTabBody>() == null
+          ? 0
+          : MediaQuery.paddingOf(context).bottom;
+
+  @override
+  bool updateShouldNotify(IosFloatingTabBody oldWidget) => false;
 }

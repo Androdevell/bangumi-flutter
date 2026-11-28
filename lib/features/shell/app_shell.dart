@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
-import '../../app/app_motion.dart';
 import '../../core/app_strings.dart';
 import '../../core/auth/auth_service.dart';
 import '../../core/localization/app_localizations.dart';
@@ -192,10 +191,7 @@ class _AppShellState extends State<AppShell> {
           if (!showRail) {
             final floating = glass || ios;
             final nativeGlass =
-                ios &&
-                Platform.isIOS &&
-                !MediaQuery.highContrastOf(context) &&
-                !AppMotionPolicy.reduce(context);
+                ios && Platform.isIOS && !MediaQuery.highContrastOf(context);
             final navigation =
                 ios
                     ? _IosFloatingNavigation(
@@ -221,7 +217,7 @@ class _AppShellState extends State<AppShell> {
                     );
             return Scaffold(
               extendBody: floating,
-              body: content,
+              body: ios ? IosFloatingTabBody(child: content) : content,
               bottomNavigationBar:
                   floating
                       ? SafeArea(
@@ -324,7 +320,7 @@ class _IosFloatingNavigation extends StatelessWidget {
 
   Widget _surface(Widget child) =>
       nativeGlass
-          ? IosNavigationGlass(overLandscape: selectedIndex == 0, child: child)
+          ? IosNavigationGlass(child: child)
           : LiquidGlassSurface(blur: true, radius: height / 2, child: child);
 
   Widget _button(BuildContext context, int index) {
@@ -341,6 +337,7 @@ class _IosFloatingNavigation extends StatelessWidget {
     ];
     final shape = BorderRadius.circular(height / 2);
     return Semantics(
+      key: ValueKey('ios-tab-$index'),
       label: destination.label,
       selected: selected,
       button: true,
@@ -351,9 +348,7 @@ class _IosFloatingNavigation extends StatelessWidget {
           child: Material(
             color:
                 selected
-                    ? colors.primaryContainer.withAlpha(
-                      nativeGlass && selectedIndex == 0 ? 102 : 205,
-                    )
+                    ? colors.primaryContainer.withAlpha(nativeGlass ? 102 : 205)
                     : Colors.transparent,
             borderRadius: shape,
             child: InkWell(

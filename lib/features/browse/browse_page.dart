@@ -6,6 +6,7 @@ import '../../core/paged_controller.dart';
 import '../../widgets/paged_footer.dart';
 import '../../data/bangumi_repository.dart';
 import '../../widgets/common.dart';
+import '../../widgets/ios_navigation_glass.dart';
 import '../../widgets/subject_card.dart';
 import '../search/subject_search_delegate.dart';
 import '../subject/subject_navigation.dart';
@@ -78,7 +79,9 @@ class _BrowsePageState extends State<BrowsePage> {
 
   @override
   Widget build(BuildContext context) {
+    final bottomInset = IosFloatingTabBody.bottomInsetOf(context);
     return SafeArea(
+      bottom: bottomInset == 0,
       child: ContentFrame(
         child: ListenableBuilder(
           listenable: _subjects,
@@ -237,6 +240,8 @@ class _BrowsePageState extends State<BrowsePage> {
                           onLoadMore: _subjects.loadMore,
                         ),
                       ),
+                    if (bottomInset > 0)
+                      SliverToBoxAdapter(child: SizedBox(height: bottomInset)),
                   ],
                 ),
               ),

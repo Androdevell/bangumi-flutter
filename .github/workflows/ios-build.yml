@@ -12,6 +12,10 @@ on:
         description: Run only the simulator check
         type: boolean
         default: false
+      verify_glass:
+        description: Verify scrolling and tab changes on the iPhone simulator
+        type: boolean
+        default: false
       with_oauth:
         description: Build an encrypted iPhone package with the configured Bangumi OAuth app
         type: boolean
@@ -137,7 +141,12 @@ jobs:
           fi
           echo "IOS_SIMULATOR=$simulator" >> "$GITHUB_ENV"
       - name: Build iOS Simulator app
-        run: flutter build ios --simulator --debug --no-pub --dart-define=NETWORK_DIAGNOSTICS=true
+        env:
+          VERIFY_GLASS: ${{ inputs.verify_glass || false }}
+        run: |
+          target=lib/main.dart
+          if [ "$VERIFY_GLASS" = true ]; then target=tool/ios_glass_smoke.dart; fi
+          flutter build ios --simulator --debug --no-pub --target "$target" --dart-define=NETWORK_DIAGNOSTICS=true
       - name: Verify launch and bootstrap on iOS 26
         run: |
           simulator="$IOS_SIMULATOR"
@@ -156,6 +165,20 @@ jobs:
             --predicate 'process == "Runner" AND eventMessage CONTAINS "BangumiPerf"' > build/ios-smoke/unified.log
           grep 'BangumiPerf phase=bootstrap ' build/ios-smoke/*.log
           grep 'BangumiPerf phase=native-liquid-glass' build/ios-smoke/*.log
+      - name: Capture live Liquid Glass on all tabs
+        if: ${{ inputs.verify_glass }}
+        run: |
+          data="$(xcrun simctl get_app_container "$IOS_SIMULATOR" com.bgm.irena data)"
+          support="$data/Library/Application Support"
+          for frame in discover discover-scrolled timeline rakuen profile browse; do
+            for attempt in {1..90}; do
+              if [ "$(cat "$support/ios-glass-ready" 2>/dev/null || true)" = "$frame" ]; then break; fi
+              sleep 1
+            done
+            test "$(cat "$support/ios-glass-ready")" = "$frame"
+            xcrun simctl io "$IOS_SIMULATOR" screenshot "build/ios-smoke/$frame.png"
+            printf '%s' "$frame" > "$support/ios-glass-captured"
+          done
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
