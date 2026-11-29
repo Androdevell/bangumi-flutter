@@ -204,6 +204,17 @@ Future<Paged<Subject>> searchPage(
   return Paged(items: items, offset: 0, limit: 30, total: items.length);
 }
 
+abstract interface class PeopleSearchRepository {
+  Future<Paged<PersonEntry>> searchPersons(
+    String keyword, {
+    required int offset,
+  });
+  Future<Paged<CharacterEntry>> searchCharacters(
+    String keyword, {
+    required int offset,
+  });
+}
+
 class RemoteBangumiRepository
     implements
         BangumiRepository,
@@ -216,6 +227,7 @@ class RemoteBangumiRepository
         PrivateMessageFeature,
         EpisodeMetadataRepository,
         SubjectPagingRepository,
+        PeopleSearchRepository,
         CollectionFeatureRepository,
         DetailSectionsRepository,
         CalendarSnapshotRepository,
@@ -605,6 +617,42 @@ class RemoteBangumiRepository
       }
       rethrow;
     }
+  }
+
+  @override
+  Future<Paged<PersonEntry>> searchPersons(
+    String keyword, {
+    required int offset,
+  }) => _searchPeople('persons', keyword, offset, PersonEntry.fromJson);
+
+  @override
+  Future<Paged<CharacterEntry>> searchCharacters(
+    String keyword, {
+    required int offset,
+  }) => _searchPeople('characters', keyword, offset, CharacterEntry.fromJson);
+
+  Future<Paged<T>> _searchPeople<T>(
+    String endpoint,
+    String keyword,
+    int offset,
+    T Function(Map<String, dynamic>) parse,
+  ) async {
+    const limit = 30;
+    final json = await _api.post(
+      'p1/search/$endpoint',
+      readOnly: true,
+      query: {'offset': '$offset', 'limit': '$limit'},
+      body: {'keyword': keyword, 'filter': <String, dynamic>{}},
+    );
+    if (json is! Map || json['data'] is! List) {
+      throw const ApiException('responseInvalid');
+    }
+    return Paged(
+      items: _items(json).map(parse).toList(),
+      offset: (json['offset'] as num?)?.toInt() ?? offset,
+      limit: (json['limit'] as num?)?.toInt() ?? limit,
+      total: (json['total'] as num?)?.toInt(),
+    );
   }
 
   Future<Paged<Subject>> _searchSubjectPage(

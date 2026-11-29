@@ -8,14 +8,21 @@ import '../../app/app_theme.dart';
 import '../../core/localization/app_localizations.dart';
 import '../../core/settings/theme_preferences.dart';
 import '../../widgets/common.dart';
-import '../../widgets/settings_choice.dart';
+import '../../app/app_motion.dart';
 import '../../widgets/theme_color_palette.dart';
 import '../../widgets/interface_style_picker.dart';
 import '../../widgets/liquid_glass.dart';
 
 class ThemeSettingsPage extends StatefulWidget {
-  const ThemeSettingsPage({super.key, required this.controller});
+  const ThemeSettingsPage({
+    super.key,
+    required this.controller,
+    this.onChooseAppIcon,
+    this.onReduceMotionChanged,
+  });
   final ThemeController controller;
+  final VoidCallback? onChooseAppIcon;
+  final ValueChanged<bool>? onReduceMotionChanged;
   @override
   State<ThemeSettingsPage> createState() => _ThemeSettingsPageState();
 }
@@ -110,7 +117,28 @@ class _ThemeSettingsPageState extends State<ThemeSettingsPage> {
             : AppTheme.light(seed: _draft.seed, style: _draft.style);
     return Scaffold(
       extendBodyBehindAppBar: AppVisualStyle.glass(context),
-      appBar: GlassPageBar(title: Text(s.t('themeColors'))),
+      appBar: GlassPageBar(
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Image.asset(
+              'assets/branding/app_icon_source.png',
+              width: 24,
+              height: 24,
+              cacheWidth: 72,
+              excludeFromSemantics: true,
+            ),
+            const SizedBox(width: 8),
+            const Flexible(
+              child: Text(
+                'Bangumi',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+      ),
       bottomNavigationBar: SafeArea(
         child: ContentFrame(
           shrinkWrap: true,
@@ -137,6 +165,138 @@ class _ThemeSettingsPageState extends State<ThemeSettingsPage> {
           ),
           children: [
             Text(
+              s.t('themeSettingsTitle'),
+              style: Theme.of(context).textTheme.headlineMedium,
+            ),
+            const SizedBox(height: 5),
+            Text(
+              s.t('themeSettingsIntro'),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 20),
+            SurfaceBlock(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    s.t('themeAppearance'),
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 12),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 395),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (final (mode, label) in [
+                          (ThemeMode.light, 'themeLight'),
+                          (ThemeMode.dark, 'themeDark'),
+                          (ThemeMode.system, 'themeAuto'),
+                        ])
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 3,
+                              ),
+                              child: _AppearanceOption(
+                                mode: mode,
+                                label: s.t(label),
+                                seed: _draft.seed,
+                                selected: _draft.mode == mode,
+                                onTap:
+                                    _busy
+                                        ? null
+                                        : () => _select(
+                                          _draft.copyWith(mode: mode),
+                                        ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            SurfaceBlock(
+              padding: EdgeInsets.zero,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+                    child: Text(
+                      s.t('themeAccent'),
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                    child: Wrap(
+                      spacing: 2,
+                      runSpacing: 1,
+                      children: [
+                        for (final key in [
+                          'sakura',
+                          'graphite',
+                          'peach',
+                          'gold',
+                          'forest',
+                          'ocean',
+                          'iris',
+                        ])
+                          _AccentSwatch(
+                            color:
+                                key == 'sakura'
+                                    ? const Color(0xFFA83058)
+                                    : themePresets[key]!,
+                            label: s.t('theme_$key'),
+                            selected:
+                                _draft.source == ThemeColorSource.preset &&
+                                _draft.preset == key,
+                            onTap:
+                                _busy
+                                    ? null
+                                    : () => _select(
+                                      _draft.copyWith(
+                                        source: ThemeColorSource.preset,
+                                        preset: key,
+                                        seed: themePresets[key],
+                                      ),
+                                    ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  if (widget.onChooseAppIcon != null) ...[
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(Icons.palette_outlined),
+                      title: Text(s.t('appIcon')),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: widget.onChooseAppIcon,
+                    ),
+                  ],
+                  if (widget.onReduceMotionChanged != null) ...[
+                    const Divider(height: 1),
+                    SwitchListTile(
+                      secondary: const Icon(Icons.auto_awesome_outlined),
+                      title: Text(s.t('themeMotion')),
+                      subtitle: Text(s.t('themeMotionHint')),
+                      value: !AppMotionPolicy.reduce(context),
+                      onChanged:
+                          MediaQuery.disableAnimationsOf(context)
+                              ? null
+                              : (enabled) =>
+                                  widget.onReduceMotionChanged!(!enabled),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: 22),
+            Text(
               s.t('interfaceStyle'),
               style: Theme.of(context).textTheme.titleLarge,
             ),
@@ -159,21 +319,6 @@ class _ThemeSettingsPageState extends State<ThemeSettingsPage> {
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 20),
-            SettingsChoiceTile(
-              title: s.t('themeMode'),
-              value: _draft.mode.name,
-              options: {
-                'system': s.t('themeAuto'),
-                'light': s.t('themeLight'),
-                'dark': s.t('themeDark'),
-              },
-              onChanged:
-                  _busy
-                      ? null
-                      : (v) => _select(
-                        _draft.copyWith(mode: ThemeMode.values.byName(v)),
-                      ),
-            ),
             SwitchListTile(
               title: Text(s.t('themeSystem')),
               subtitle: Text(
@@ -194,38 +339,10 @@ class _ThemeSettingsPageState extends State<ThemeSettingsPage> {
             ),
             const SizedBox(height: 20),
             Text(
-              s.t('themePreset'),
-              style: Theme.of(context).textTheme.titleLarge,
+              s.t('themeCustom'),
+              style: Theme.of(context).textTheme.titleMedium,
             ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              children: [
-                for (final preset in themePresets.entries)
-                  ChoiceChip(
-                    avatar: CircleAvatar(
-                      backgroundColor: preset.value,
-                      radius: 10,
-                    ),
-                    label: Text(s.t('theme_${preset.key}')),
-                    selected:
-                        _draft.source == ThemeColorSource.preset &&
-                        _draft.preset == preset.key,
-                    onSelected:
-                        _busy
-                            ? null
-                            : (_) => _select(
-                              _draft.copyWith(
-                                source: ThemeColorSource.preset,
-                                preset: preset.key,
-                                seed: preset.value,
-                              ),
-                            ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 10),
             ThemeColorPalette(
               color: _draft.seed,
               onChanged:
@@ -321,6 +438,184 @@ class _ThemeSettingsPageState extends State<ThemeSettingsPage> {
               child: Text(s.t('themeReset')),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AppearanceOption extends StatelessWidget {
+  const _AppearanceOption({
+    required this.mode,
+    required this.label,
+    required this.seed,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final ThemeMode mode;
+  final String label;
+  final Color seed;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: InkWell(
+        key: ValueKey('theme-mode-${mode.name}'),
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Column(
+          children: [
+            AspectRatio(
+              aspectRatio: .68,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (mode != ThemeMode.dark)
+                      Expanded(
+                        child: _AppearancePreview(seed: seed, dark: false),
+                      ),
+                    if (mode == ThemeMode.system) const SizedBox(width: 2),
+                    if (mode != ThemeMode.light)
+                      Expanded(
+                        child: _AppearancePreview(seed: seed, dark: true),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Icon(
+              selected
+                  ? Icons.radio_button_checked
+                  : Icons.radio_button_unchecked,
+              size: 17,
+              color:
+                  selected
+                      ? theme.colorScheme.primary
+                      : theme.colorScheme.outline,
+            ),
+            const SizedBox(height: 3),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.labelMedium?.copyWith(
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AppearancePreview extends StatelessWidget {
+  const _AppearancePreview({required this.seed, required this.dark});
+
+  final Color seed;
+  final bool dark;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = ColorScheme.fromSeed(
+      seedColor: seed,
+      brightness: dark ? Brightness.dark : Brightness.light,
+    );
+    return ColoredBox(
+      color: palette.surfaceContainerHigh,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            flex: 5,
+            child: ColorFiltered(
+              colorFilter: ColorFilter.mode(
+                dark ? const Color(0xAC101A38) : Colors.transparent,
+                BlendMode.srcATop,
+              ),
+              child: Image.asset(
+                'assets/branding/discover_spring.png',
+                fit: BoxFit.cover,
+                cacheWidth: 380,
+                alignment: const Alignment(.70, .1),
+                excludeFromSemantics: true,
+              ),
+            ),
+          ),
+          for (final fraction in [.84, .67, .76])
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(4, 3, 4, 0),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: palette.surface,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: FractionallySizedBox(
+                      widthFactor: fraction,
+                      heightFactor: .40,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: palette.outlineVariant,
+                          borderRadius: BorderRadius.circular(3),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          const SizedBox(height: 4),
+        ],
+      ),
+    );
+  }
+}
+
+class _AccentSwatch extends StatelessWidget {
+  const _AccentSwatch({
+    required this.color,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+  final Color color;
+  final String label;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = color.computeLuminance() > .38 ? Colors.black : Colors.white;
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: Tooltip(
+        message: label,
+        child: InkResponse(
+          onTap: onTap,
+          radius: 22,
+          child: SizedBox.square(
+            dimension: 44,
+            child: Center(
+              child: CircleAvatar(
+                radius: 15,
+                backgroundColor: color,
+                child:
+                    selected ? Icon(Icons.check, color: ink, size: 18) : null,
+              ),
+            ),
+          ),
         ),
       ),
     );

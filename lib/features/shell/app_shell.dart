@@ -317,8 +317,12 @@ class _IosFloatingNavigation extends StatelessWidget {
   static const browseIndex = 2;
   static const height = 64.0;
 
-  Widget _surface(Widget child) =>
-      IosGlassSurface(radius: height / 2, child: child);
+  Widget _surface(Widget child) => IosGlassSurface(
+    radius: height / 2,
+    subdued: true,
+    tintOpacity: .07,
+    child: child,
+  );
 
   void _tap(int index) {
     if (index == selectedIndex) return;

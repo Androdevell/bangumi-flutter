@@ -9,6 +9,7 @@ const themePresets = <String, Color>{
   'sakura': Color(0xFFE85D87),
   'iris': Color(0xFF7C6BC4),
   'ocean': Color(0xFF4D7EA8),
+  'gold': Color(0xFFC39038),
   'forest': Color(0xFF4F8068),
   'peach': Color(0xFFBE7754),
   'graphite': Color(0xFF547178),

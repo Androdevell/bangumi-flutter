@@ -15,11 +15,13 @@ class IosGlassSurface extends StatelessWidget {
     required this.child,
     this.radius = 32,
     this.tintOpacity = .14,
+    this.subdued = false,
   });
 
   final Widget child;
   final double radius;
   final double tintOpacity;
+  final bool subdued;
 
   static bool enabled(BuildContext context) =>
       isIos(context) && Platform.isIOS && !MediaQuery.highContrastOf(context);
@@ -30,7 +32,12 @@ class IosGlassSurface extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!enabled(context)) {
-      return LiquidGlassSurface(blur: true, radius: radius, child: child);
+      return LiquidGlassSurface(
+        blur: true,
+        radius: radius,
+        subdued: subdued,
+        child: child,
+      );
     }
     final dark = Theme.of(context).brightness == Brightness.dark;
     return Stack(
@@ -38,11 +45,12 @@ class IosGlassSurface extends StatelessWidget {
         Positioned.fill(
           child: ExcludeSemantics(
             child: UiKitView(
-              key: ValueKey((dark, radius)),
+              key: ValueKey((dark, radius, subdued)),
               viewType: 'com.bgm.irena/navigation-glass',
               hitTestBehavior: PlatformViewHitTestBehavior.transparent,
               creationParams: {
                 'dark': dark,
+                'subdued': subdued,
                 'radius': radius,
                 'diagnostics': NetworkTiming.enabled,
               },
@@ -55,9 +63,12 @@ class IosGlassSurface extends StatelessWidget {
             child: DecoratedBox(
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(radius),
-                color: (dark ? Colors.black : Colors.white).withValues(
-                  alpha: tintOpacity,
-                ),
+                color: (subdued
+                        ? const Color(0xFF40383E)
+                        : dark
+                        ? Colors.black
+                        : Colors.white)
+                    .withValues(alpha: subdued && !dark ? .09 : tintOpacity),
               ),
             ),
           ),

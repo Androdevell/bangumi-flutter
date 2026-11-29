@@ -10,7 +10,7 @@ import '../../data/bangumi_repository.dart';
 import '../../widgets/common.dart';
 import '../../widgets/ios_navigation_glass.dart';
 import '../../widgets/subject_card.dart';
-import '../search/subject_search_delegate.dart';
+import '../search/subject_search_page.dart';
 import '../subject/subject_navigation.dart';
 
 class BrowsePage extends StatefulWidget {
@@ -128,12 +128,10 @@ class _BrowsePageState extends State<BrowsePage> {
                         child: TextField(
                           readOnly: true,
                           onTap:
-                              () => showSearch<void>(
+                              () => showSubjectSearch(
                                 context: context,
-                                delegate: SubjectSearchDelegate(
-                                  repository: widget.repository,
-                                  type: _types[_type].$2,
-                                ),
+                                repository: widget.repository,
+                                type: _types[_type].$2,
                               ),
                           decoration: const InputDecoration(
                             hintText: AppStrings.searchHint,

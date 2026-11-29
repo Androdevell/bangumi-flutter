@@ -15,7 +15,7 @@ import 'package:bangumi_flutter/data/bangumi_repository.dart';
 import 'package:bangumi_flutter/features/auth/login_page.dart';
 import 'package:bangumi_flutter/features/browse/browse_page.dart';
 import 'package:bangumi_flutter/features/discover/discover_page.dart';
-import 'package:bangumi_flutter/features/search/subject_search_delegate.dart';
+import 'package:bangumi_flutter/features/search/subject_search_page.dart';
 import 'package:bangumi_flutter/features/shell/app_shell.dart';
 import 'package:bangumi_flutter/features/timeline/timeline_page.dart';
 import 'package:bangumi_flutter/widgets/comment_composer.dart';
@@ -224,10 +224,8 @@ void main() {
               (context) => Scaffold(
                 body: TextButton(
                   onPressed:
-                      () => showSearch(
-                        context: context,
-                        delegate: SubjectSearchDelegate(repository: repo),
-                      ),
+                      () =>
+                          showSubjectSearch(context: context, repository: repo),
                   child: const Text('Search'),
                 ),
               ),

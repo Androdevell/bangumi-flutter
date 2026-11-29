@@ -119,11 +119,11 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.text('森语绿'),
+      find.byTooltip('森语绿'),
       250,
       scrollable: find.byType(Scrollable).first,
     );
-    await tester.tap(find.text('森语绿'));
+    await tester.tap(find.byTooltip('森语绿'));
     await tester.pumpAndSettle();
     final apply = find.byKey(const ValueKey('theme-apply'));
     await tester.ensureVisible(apply);

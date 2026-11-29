@@ -18,10 +18,12 @@ class LiquidGlassSurface extends StatelessWidget {
     super.key,
     required this.child,
     this.blur = false,
+    this.subdued = false,
     this.radius = 28,
   });
   final Widget child;
   final bool blur;
+  final bool subdued;
   final double radius;
 
   @override
@@ -34,14 +36,20 @@ class LiquidGlassSurface extends StatelessWidget {
       color:
           contrast
               ? scheme.surfaceContainerLowest
-              : scheme.surface.withValues(
-                alpha: blur ? (dark ? .72 : .62) : (dark ? .86 : .68),
-              ),
+              : (subdued && !dark
+                      ? Color.alphaBlend(
+                        const Color(0x1540383E),
+                        scheme.surface,
+                      )
+                      : scheme.surface)
+                  .withValues(
+                    alpha: blur ? (dark ? .72 : .62) : (dark ? .86 : .68),
+                  ),
       child: Ink(
         decoration: BoxDecoration(
           borderRadius: shape,
           gradient:
-              contrast
+              contrast || subdued
                   ? null
                   : LinearGradient(
                     begin: Alignment.topLeft,
@@ -87,6 +95,8 @@ class LiquidGlassSurface extends StatelessWidget {
               color:
                   contrast
                       ? scheme.outline
+                      : subdued
+                      ? scheme.outlineVariant.withValues(alpha: .55)
                       : Color.lerp(
                         Colors.white,
                         scheme.primary,

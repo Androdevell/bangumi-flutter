@@ -170,8 +170,10 @@ void main() {
     addTearDown(controller.dispose);
     await tester.pumpWidget(host(ThemeSettingsPage(controller: controller)));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(
+    await tester.scrollUntilVisible(
       find.byKey(const ValueKey('theme-style-liquidGlass')),
+      220,
+      scrollable: find.byType(Scrollable).first,
     );
     await tester.tap(find.byKey(const ValueKey('theme-style-liquidGlass')));
     await tester.pumpAndSettle();
@@ -195,8 +197,10 @@ void main() {
     addTearDown(controller.dispose);
     await tester.pumpWidget(host(ThemeSettingsPage(controller: controller)));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(
+    await tester.scrollUntilVisible(
       find.byKey(const ValueKey('theme-style-liquidGlass')),
+      220,
+      scrollable: find.byType(Scrollable).first,
     );
     await tester.tap(find.byKey(const ValueKey('theme-style-liquidGlass')));
     await tester.pumpAndSettle();

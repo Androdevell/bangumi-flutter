@@ -11,6 +11,7 @@ final class NavigationGlassFactory: NSObject, FlutterPlatformViewFactory {
     return NavigationGlass(
       dark: settings?["dark"] as? Bool == true,
       radius: CGFloat(settings?["radius"] as? Double ?? 32),
+      subdued: settings?["subdued"] as? Bool == true,
       diagnostics: settings?["diagnostics"] as? Bool == true
     )
   }
@@ -23,8 +24,8 @@ final class NavigationGlassFactory: NSObject, FlutterPlatformViewFactory {
 private final class NavigationGlass: NSObject, FlutterPlatformView {
   private let material: NavigationMaterial
 
-  init(dark: Bool, radius: CGFloat, diagnostics: Bool) {
-    material = NavigationMaterial(dark: dark, radius: radius, diagnostics: diagnostics)
+  init(dark: Bool, radius: CGFloat, subdued: Bool, diagnostics: Bool) {
+    material = NavigationMaterial(dark: dark, radius: radius, subdued: subdued, diagnostics: diagnostics)
     super.init()
   }
 
@@ -33,9 +34,11 @@ private final class NavigationGlass: NSObject, FlutterPlatformView {
 
 private final class NavigationMaterial: UIVisualEffectView {
   private let diagnostics: Bool
+  private let subdued: Bool
 
-  init(dark: Bool, radius: CGFloat, diagnostics: Bool) {
+  init(dark: Bool, radius: CGFloat, subdued: Bool, diagnostics: Bool) {
     self.diagnostics = diagnostics
+    self.subdued = subdued
     super.init(effect: nil)
     overrideUserInterfaceStyle = dark ? .dark : .light
     isUserInteractionEnabled = false
@@ -62,13 +65,13 @@ private final class NavigationMaterial: UIVisualEffectView {
       clipsToBounds = false
       cornerConfiguration = .capsule(maximumRadius: layer.cornerRadius)
       effect = UIGlassEffect(style: .clear)
-      layer.borderColor = UIColor.white.withAlphaComponent(0.52).cgColor
-      layer.borderWidth = 0.8
+      layer.borderColor = UIColor.white.withAlphaComponent(subdued ? 0.19 : 0.52).cgColor
+      layer.borderWidth = subdued ? 0.5 : 0.8
       if diagnostics { NSLog("BangumiPerf phase=native-liquid-glass") }
     } else {
       backgroundColor = .clear
       clipsToBounds = true
-      effect = UIBlurEffect(style: .systemMaterial)
+      effect = UIBlurEffect(style: subdued ? .systemThinMaterial : .systemMaterial)
     }
   }
 }

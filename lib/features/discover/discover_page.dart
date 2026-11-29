@@ -8,7 +8,7 @@ import '../../data/bangumi_repository.dart';
 import '../../widgets/common.dart';
 import '../../widgets/ios_navigation_glass.dart';
 import '../../widgets/subject_card.dart';
-import '../search/subject_search_delegate.dart';
+import '../search/subject_search_page.dart';
 import '../subject/subject_navigation.dart';
 import '../../app/app_links.dart';
 import '../notifications/notification_host.dart';
@@ -88,11 +88,9 @@ class _DiscoverPageState extends State<DiscoverPage> {
                         onToggle: () => setState(() => _grid = !_grid),
                         onRefresh: _refresh,
                         onSearch:
-                            () => showSearch<void>(
+                            () => showSubjectSearch(
                               context: context,
-                              delegate: SubjectSearchDelegate(
-                                repository: widget.repository,
-                              ),
+                              repository: widget.repository,
                             ),
                       ),
                     )
@@ -128,11 +126,9 @@ class _DiscoverPageState extends State<DiscoverPage> {
                         child: TextField(
                           readOnly: true,
                           onTap:
-                              () => showSearch<void>(
+                              () => showSubjectSearch(
                                 context: context,
-                                delegate: SubjectSearchDelegate(
-                                  repository: widget.repository,
-                                ),
+                                repository: widget.repository,
                               ),
                           decoration: InputDecoration(
                             hintText: strings.t('searchHint'),

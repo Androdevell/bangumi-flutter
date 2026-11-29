@@ -10,6 +10,8 @@ import 'package:bangumi_flutter/main.dart' as app;
 import 'package:flutter/gestures.dart';
 import 'package:bangumi_flutter/widgets/subject_card.dart';
 import 'package:flutter/material.dart';
+import 'package:bangumi_flutter/app/app_links.dart';
+import 'package:bangumi_flutter/features/search/subject_search_page.dart';
 import 'package:path_provider/path_provider.dart';
 
 // 云端模拟器通过沙盒文件确认已截图，再切换标签或继续滚动。
@@ -78,7 +80,69 @@ Future<void> main(List<String> args) async {
       );
     }
     await capture(name);
+    if (name == 'profile') {
+      final profile = _scrollable(pageKey)!;
+      const tile = ValueKey('profile-theme-settings');
+      for (var attempt = 0; _find(tile) == null && attempt < 16; attempt++) {
+        final target = (profile.pixels + 380).clamp(
+          0.0,
+          profile.maxScrollExtent,
+        );
+        if (target == profile.pixels) break;
+        await profile.animateTo(
+          target,
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeInOut,
+        );
+      }
+      final option = _find(tile);
+      if (option == null) throw StateError('没有找到主题设置入口');
+      await Scrollable.ensureVisible(option, alignment: .30);
+      await _tap(tile, pointer: 31);
+      final appearance = await _waitFor(
+        () async => _find(const ValueKey('theme-mode-light')),
+        whileWaiting: (element) => element == null,
+      );
+      await capture('theme-settings');
+      await Navigator.of(appearance!).maybePop();
+      await _waitFor(
+        () async => _find(const ValueKey('theme-mode-light')) == null,
+      );
+    }
   }
+  final searchContext = _find(const ValueKey('ios-tab-2'))!;
+  final repository = AppLinkScope.of(searchContext)!;
+  unawaited(showSubjectSearch(context: searchContext, repository: repository));
+  final inputField = await _waitFor(() async {
+    final root = _find(const ValueKey('search-query'));
+    if (root == null) return null;
+    return _findWhere(
+          (element) =>
+              element is StatefulElement && element.state is EditableTextState,
+          root: root,
+        )
+        as StatefulElement?;
+  }, whileWaiting: (element) => element == null);
+  final editable = inputField!.state as EditableTextState;
+  await _waitFor(() async => editable.widget.focusNode.hasFocus);
+  editable.updateEditingValue(
+    const TextEditingValue(
+      text: '春',
+      selection: TextSelection.collapsed(offset: 1),
+    ),
+  );
+  await _waitFor(
+    () async =>
+        _findWhere((element) {
+          final widget = element.widget;
+          return widget is PosterArt && widget.cacheWidth == 250;
+        }) !=
+        null,
+  );
+  FocusManager.instance.primaryFocus?.unfocus();
+  await capture('search-results');
+  await Navigator.of(inputField).maybePop();
+  await _waitFor(() async => _find(const ValueKey('search-query')) == null);
 
   final context = _find(const ValueKey('ios-tab-2'))!;
   final card = _findWhere((element) {
@@ -219,7 +283,7 @@ class _CommentPreviewRepository implements BangumiRepository {
 
 Element? _find(Key key) => _findWhere((element) => element.widget.key == key);
 
-Element? _findWhere(bool Function(Element) match) {
+Element? _findWhere(bool Function(Element) match, {Element? root}) {
   Element? found;
   void visit(Element element) {
     if (found != null) return;
@@ -230,8 +294,8 @@ Element? _findWhere(bool Function(Element) match) {
     }
   }
 
-  final root = WidgetsBinding.instance.rootElement;
-  if (root != null) visit(root);
+  final start = root ?? WidgetsBinding.instance.rootElement;
+  if (start != null) visit(start);
   return found;
 }
 

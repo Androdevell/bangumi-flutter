@@ -278,7 +278,7 @@ class _ProfilePageState extends State<ProfilePage> {
             ),
           ),
     );
-    if (selected != null) widget.onAppIconStyleChanged(selected);
+    if (selected != null && mounted) widget.onAppIconStyleChanged(selected);
   }
 
   @override
@@ -594,6 +594,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   if (AppThemeScope.maybeOf(context)
                       case final ThemeController controller)
                     ListTile(
+                      key: const ValueKey('profile-theme-settings'),
                       leading: const Icon(Icons.color_lens_outlined),
                       title: Text(strings.t('themeColors')),
                       subtitle: Text(
@@ -609,8 +610,12 @@ class _ProfilePageState extends State<ProfilePage> {
                           () => Navigator.of(context).push(
                             MaterialPageRoute<void>(
                               builder:
-                                  (_) =>
-                                      ThemeSettingsPage(controller: controller),
+                                  (_) => ThemeSettingsPage(
+                                    controller: controller,
+                                    onChooseAppIcon: _chooseAppIcon,
+                                    onReduceMotionChanged:
+                                        widget.onReduceMotionChanged,
+                                  ),
                             ),
                           ),
                     ),
