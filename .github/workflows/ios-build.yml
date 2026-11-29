@@ -181,7 +181,12 @@ jobs:
               if [ "$(cat "$support/ios-glass-ready" 2>/dev/null || true)" = "$frame" ]; then break; fi
               sleep 1
             done
-            test "$(cat "$support/ios-glass-ready")" = "$frame"
+            if [ "$(cat "$support/ios-glass-ready" 2>/dev/null || true)" != "$frame" ]; then
+              printf 'Timed out waiting for %s. Last screen: %s\n' "$frame" "$(cat "$support/ios-glass-ready" 2>/dev/null || true)"
+              xcrun simctl io "$IOS_SIMULATOR" screenshot build/ios-smoke/capture-timeout.png
+              xcrun simctl spawn "$IOS_SIMULATOR" log show --last 5m --style compact --predicate 'process == "Runner"' > build/ios-smoke/capture-timeout.log || true
+              exit 1
+            fi
             xcrun simctl io "$IOS_SIMULATOR" screenshot "build/ios-smoke/$frame.png"
             if [ "$frame" = comment-entry ]; then
               xcrun simctl io "$IOS_SIMULATOR" recordVideo --codec=h264 build/ios-smoke/comment-motion.mp4 &

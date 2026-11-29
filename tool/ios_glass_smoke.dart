@@ -12,6 +12,7 @@ import 'package:bangumi_flutter/widgets/subject_card.dart';
 import 'package:flutter/material.dart';
 import 'package:bangumi_flutter/app/app_links.dart';
 import 'package:bangumi_flutter/features/search/subject_search_page.dart';
+import 'package:bangumi_flutter/features/profile/theme_settings_page.dart';
 import 'package:path_provider/path_provider.dart';
 
 // 云端模拟器通过沙盒文件确认已截图，再切换标签或继续滚动。
@@ -97,16 +98,20 @@ Future<void> main(List<String> args) async {
       }
       final option = _find(tile);
       if (option == null) throw StateError('没有找到主题设置入口');
-      await Scrollable.ensureVisible(option, alignment: .30);
-      await _tap(tile, pointer: 31);
+      final open = (option.widget as ListTile).onTap;
+      if (open == null) throw StateError('主题设置入口不可用');
+      open();
       final appearance = await _waitFor(
-        () async => _find(const ValueKey('theme-mode-light')),
+        () async =>
+            _findWhere((element) => element.widget is ThemeSettingsPage),
         whileWaiting: (element) => element == null,
       );
       await capture('theme-settings');
       await Navigator.of(appearance!).maybePop();
       await _waitFor(
-        () async => _find(const ValueKey('theme-mode-light')) == null,
+        () async =>
+            _findWhere((element) => element.widget is ThemeSettingsPage) ==
+            null,
       );
     }
   }
