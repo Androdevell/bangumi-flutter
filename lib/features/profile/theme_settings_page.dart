@@ -1,5 +1,6 @@
 import '../../app/visual_style.dart';
 import '../../widgets/glass_page_bar.dart';
+import '../../widgets/settings_surface.dart';
 import '../../core/media/safe_image_thumbnail.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
@@ -118,6 +119,7 @@ class _ThemeSettingsPageState extends State<ThemeSettingsPage> {
     return Scaffold(
       extendBodyBehindAppBar: AppVisualStyle.glass(context),
       appBar: GlassPageBar(
+        raised: true,
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -139,21 +141,13 @@ class _ThemeSettingsPageState extends State<ThemeSettingsPage> {
           ],
         ),
       ),
-      bottomNavigationBar: SafeArea(
-        child: ContentFrame(
-          shrinkWrap: true,
-          maxWidth: 780,
-          child: SizedBox(
-            width: double.infinity,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
-              child: FilledButton(
-                key: const ValueKey('theme-apply'),
-                onPressed: _busy || _error == 'themeInvalid' ? null : _apply,
-                child: Text(s.t('themeApply')),
-              ),
-            ),
-          ),
+      bottomNavigationBar: SettingsFooter(
+        enabled: !_busy && _error != 'themeInvalid',
+        child: FilledButton(
+          key: const ValueKey('theme-apply'),
+          style: FilledButton.styleFrom(shape: const StadiumBorder()),
+          onPressed: _busy || _error == 'themeInvalid' ? null : _apply,
+          child: Text(s.t('themeApply')),
         ),
       ),
       body: ContentFrame(
@@ -174,7 +168,7 @@ class _ThemeSettingsPageState extends State<ThemeSettingsPage> {
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 20),
-            SurfaceBlock(
+            SettingsPanel(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -219,7 +213,7 @@ class _ThemeSettingsPageState extends State<ThemeSettingsPage> {
               ),
             ),
             const SizedBox(height: 14),
-            SurfaceBlock(
+            SettingsPanel(
               padding: EdgeInsets.zero,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -473,25 +467,28 @@ class _AppearanceOption extends StatelessWidget {
           children: [
             AspectRatio(
               aspectRatio: .68,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (mode != ThemeMode.dark)
-                      Expanded(
-                        child: _AppearancePreview(seed: seed, dark: false),
-                      ),
-                    if (mode == ThemeMode.system) const SizedBox(width: 2),
-                    if (mode != ThemeMode.light)
-                      Expanded(
-                        child: _AppearancePreview(seed: seed, dark: true),
-                      ),
-                  ],
+              child: SettingsShadow(
+                radius: 12,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (mode != ThemeMode.dark)
+                        Expanded(
+                          child: _AppearancePreview(seed: seed, dark: false),
+                        ),
+                      if (mode == ThemeMode.system) const SizedBox(width: 2),
+                      if (mode != ThemeMode.light)
+                        Expanded(
+                          child: _AppearancePreview(seed: seed, dark: true),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 9),
             Icon(
               selected
                   ? Icons.radio_button_checked

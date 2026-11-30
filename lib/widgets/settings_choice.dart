@@ -11,20 +11,48 @@ class SettingsChoiceTile extends StatelessWidget {
     required this.onChanged,
     this.icon = Icons.tune,
     this.searchable = false,
+    this.grouped = false,
   });
   final String title, value;
   final Map<String, String> options;
   final ValueChanged<String>? onChanged;
   final IconData icon;
   final bool searchable;
+  final bool grouped;
 
   @override
-  Widget build(BuildContext context) => Card.filled(
-    child: ListTile(
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final label = options[value] ?? value;
+    final inline = grouped && MediaQuery.textScalerOf(context).scale(14) < 19;
+    final tile = ListTile(
       leading: Icon(icon),
       title: Text(title),
-      subtitle: Text(options[value] ?? value),
-      trailing: const Icon(Icons.unfold_more_rounded),
+      subtitle: inline ? null : Text(label),
+      trailing:
+          grouped
+              ? Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (inline) ...[
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 104),
+                      child: Text(
+                        label,
+                        textAlign: TextAlign.end,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 5),
+                  ],
+                  const Icon(Icons.chevron_right_rounded),
+                ],
+              )
+              : const Icon(Icons.unfold_more_rounded),
       enabled: onChanged != null,
       onTap:
           onChanged == null
@@ -37,10 +65,13 @@ class SettingsChoiceTile extends StatelessWidget {
                   options: options,
                   searchable: searchable,
                 );
-                if (selected != null) onChanged?.call(selected);
+                if (selected != null && context.mounted) {
+                  onChanged?.call(selected);
+                }
               },
-    ),
-  );
+    );
+    return grouped ? tile : Card.filled(child: tile);
+  }
 }
 
 Future<String?> showSettingsChoice(

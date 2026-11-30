@@ -79,17 +79,24 @@ class IosGlassSurface extends StatelessWidget {
   }
 }
 
-/// 底栏覆盖滚动视口，末尾留出同等空间，让最后一项仍可滚到玻璃上方。
+/// 悬浮栏覆盖滚动视口，页面按 [inset] 预留底部空间，让最后一项仍能滚到玻璃上方。
 class IosFloatingTabBody extends InheritedWidget {
-  const IosFloatingTabBody({super.key, required super.child});
+  const IosFloatingTabBody({
+    super.key,
+    required this.inset,
+    required super.child,
+  });
+
+  /// 悬浮栏总占用：栏高 + 外边距 + 安全区。
+  final double inset;
 
   static double bottomInsetOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<IosFloatingTabBody>() == null
-          ? 0
-          : MediaQuery.paddingOf(context).bottom;
+      context.dependOnInheritedWidgetOfExactType<IosFloatingTabBody>()?.inset ??
+      0;
 
   @override
-  bool updateShouldNotify(IosFloatingTabBody oldWidget) => false;
+  bool updateShouldNotify(IosFloatingTabBody oldWidget) =>
+      oldWidget.inset != inset;
 }
 
 /// 保持命中范围不变，只让按钮内容在按下时缩小并轻弹复位。

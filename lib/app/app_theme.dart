@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'app_motion.dart';
 import 'visual_style.dart';
@@ -56,12 +57,15 @@ abstract final class AppTheme {
 
   static ThemeData _build(ColorScheme scheme, InterfaceStyle style) {
     final glass = style == InterfaceStyle.liquidGlass;
+    final ios = defaultTargetPlatform == TargetPlatform.iOS;
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
       scaffoldBackgroundColor: glass ? Colors.transparent : scheme.surface,
       extensions: [AppVisualStyle(style)],
       fontFamilyFallback: const [
+        'PingFang SC',
+        'Hiragino Sans GB',
         'Microsoft YaHei UI',
         'Microsoft YaHei',
         'Noto Sans CJK SC',
@@ -95,15 +99,16 @@ abstract final class AppTheme {
             ),
           ),
       cardTheme: CardThemeData(
-        elevation: glass ? 0 : 1,
-        shadowColor: scheme.shadow.withValues(alpha: 0.16),
-        surfaceTintColor: scheme.primary.withValues(alpha: 0.035),
+        // iOS 用静默卡片：不叠阴影和品牌色，只留一道极淡的描边。
+        elevation: glass || ios ? 0 : 1,
+        shadowColor: scheme.shadow.withValues(alpha: ios ? 0 : 0.16),
+        surfaceTintColor: scheme.primary.withValues(alpha: ios ? 0 : 0.035),
         margin: EdgeInsets.zero,
         color: scheme.surfaceContainerLowest,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(glass ? 20 : 16),
           side: BorderSide(
-            color: scheme.outlineVariant.withValues(alpha: 0.55),
+            color: scheme.outlineVariant.withValues(alpha: ios ? 0.32 : 0.55),
           ),
         ),
       ),
@@ -190,7 +195,9 @@ abstract final class AppTheme {
         ),
       ),
       dividerColor: scheme.outlineVariant.withValues(alpha: 0.55),
-      splashFactory: glass ? InkRipple.splashFactory : InkSparkle.splashFactory,
+      // InkSparkle 是 Android 12 的火花水波，iOS 上换成常规水波。
+      splashFactory:
+          glass || ios ? InkRipple.splashFactory : InkSparkle.splashFactory,
       appBarTheme: AppBarTheme(
         elevation: 0,
         scrolledUnderElevation: glass ? 0 : 1,
