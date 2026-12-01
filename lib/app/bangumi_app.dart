@@ -189,6 +189,7 @@ class _BangumiAppState extends State<BangumiApp> with WidgetsBindingObserver {
                     style: config.style,
                     seed: legacy ? null : config.seed,
                     dynamicScheme: system ? lightDynamic : null,
+                    pureWhite: config.pureWhite,
                   ),
                   darkTheme: AppTheme.dark(
                     style: config.style,

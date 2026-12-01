@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../app/app_links.dart';
+import '../../app/visual_style.dart';
+import '../../widgets/liquid_glass.dart';
 import '../../core/localization/app_localizations.dart';
 import '../../core/models.dart';
 import '../../widgets/subject_card.dart';
@@ -26,6 +28,22 @@ class _SpringLandscape extends StatelessWidget {
             fit: BoxFit.cover,
             opacity: AlwaysStoppedAnimation(dark ? .18 : .85),
           ),
+          if (!dark)
+            // 只提亮左侧文字区，右侧花枝保持原色。
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                  colors: [
+                    Color(0x4DFFFFFF),
+                    Color(0x14FFFFFF),
+                    Color(0x00FFFFFF),
+                  ],
+                  stops: [0, .48, .82],
+                ),
+              ),
+            ),
           DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
@@ -71,7 +89,8 @@ class SpringCalendarHeader extends StatelessWidget {
       children: [
         Stack(
           children: [
-            const Positioned.fill(child: _SpringLandscape()),
+            if (!AppVisualStyle.usesPureWhite(context))
+              const Positioned.fill(child: _SpringLandscape()),
             Padding(
               padding: EdgeInsets.fromLTRB(
                 17,
@@ -84,12 +103,16 @@ class SpringCalendarHeader extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Icon(
-                        Icons.live_tv_rounded,
-                        size: 30,
-                        color: colors.primary,
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(9),
+                        child: Image.asset(
+                          'assets/branding/app_icon_source.png',
+                          width: 34,
+                          height: 34,
+                          fit: BoxFit.cover,
+                        ),
                       ),
-                      const SizedBox(width: 7),
+                      const SizedBox(width: 9),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -135,10 +158,10 @@ class SpringCalendarHeader extends StatelessWidget {
                   Text(
                     s.t('discover'),
                     style: theme.textTheme.displayMedium?.copyWith(
-                      fontSize: 48,
-                      height: 1.17,
-                      letterSpacing: -.8,
-                      fontWeight: FontWeight.w900,
+                      fontSize: 36,
+                      height: 1.15,
+                      letterSpacing: -.6,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
                   const SizedBox(height: 9),
@@ -183,8 +206,12 @@ class SpringCalendarHeader extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(17, 8, 9, 0),
           child: Row(
             children: [
-              Icon(Icons.live_tv_rounded, color: colors.primary, size: 23),
-              const SizedBox(width: 7),
+              Icon(
+                Icons.calendar_today_rounded,
+                color: colors.primary,
+                size: 20,
+              ),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   s.t('todayBroadcast'),
@@ -194,7 +221,9 @@ class SpringCalendarHeader extends StatelessWidget {
               IconButton(
                 tooltip: s.t(grid ? 'listView' : 'gridView'),
                 onPressed: onToggle,
-                icon: const Icon(Icons.chevron_right),
+                icon: Icon(
+                  grid ? Icons.view_list_rounded : Icons.grid_view_rounded,
+                ),
               ),
             ],
           ),
@@ -301,7 +330,7 @@ class SpringCalendarGrid extends StatelessWidget {
               }
               final subject = subjects[index];
               final tag = 'discover-$day-${subject.id}';
-              return InkWell(
+              final tile = InkWell(
                 key: ValueKey('calendar:$day:${subject.id}'),
                 onTap: () => onOpen(subject, tag),
                 child: Column(
@@ -363,6 +392,9 @@ class SpringCalendarGrid extends StatelessWidget {
                   ],
                 ),
               );
+              return AppVisualStyle.usesPureWhite(context)
+                  ? AdaptiveCard(child: tile)
+                  : tile;
             },
           );
         },
