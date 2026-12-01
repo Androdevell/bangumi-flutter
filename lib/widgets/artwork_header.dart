@@ -18,13 +18,15 @@ class ArtworkHeader extends StatelessWidget {
     final compact =
         MediaQuery.sizeOf(context).height < 600 ||
         MediaQuery.textScalerOf(context).scale(16) > 24;
+    final showArtwork =
+        !AppVisualStyle.usesPureWhite(context) && imageUrl.isNotEmpty;
     final content = Padding(
       padding: EdgeInsets.only(
-        top: insets.top + (compact || imageUrl.isEmpty ? 0 : 32),
+        top: insets.top + (compact || !showArtwork ? 0 : 32),
       ),
       child: child,
     );
-    if (imageUrl.isEmpty || MediaQuery.highContrastOf(context)) return content;
+    if (!showArtwork || MediaQuery.highContrastOf(context)) return content;
     final surface = Theme.of(context).colorScheme.surface;
     return Stack(
       children: [

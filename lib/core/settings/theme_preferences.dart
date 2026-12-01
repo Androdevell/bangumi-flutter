@@ -22,12 +22,14 @@ class ComposeThemePreferences {
     this.seed = const Color(0xFFE85D87),
     this.preset = 'sakura',
     this.mode = ThemeMode.system,
+    this.pureWhite = false,
     this.style = InterfaceStyle.material,
   });
   final ThemeColorSource source;
   final Color seed;
   final String preset;
   final ThemeMode mode;
+  final bool pureWhite;
   final InterfaceStyle style;
   String encode() => jsonEncode({
     'schema': 1,
@@ -35,6 +37,7 @@ class ComposeThemePreferences {
     'seed': seed.toARGB32(),
     'preset': preset,
     'mode': mode.name,
+    if (pureWhite) 'pureWhite': true,
     'style': style.name,
   });
   static ComposeThemePreferences decode(String? raw) {
@@ -49,6 +52,7 @@ class ComposeThemePreferences {
                 ? map['preset'] as String
                 : 'sakura',
         mode: ThemeMode.values.byName(map['mode'] as String),
+        pureWhite: map['pureWhite'] == true,
         style:
             map['style'] == InterfaceStyle.liquidGlass.name
                 ? InterfaceStyle.liquidGlass
@@ -64,12 +68,14 @@ class ComposeThemePreferences {
     Color? seed,
     String? preset,
     ThemeMode? mode,
+    bool? pureWhite,
     InterfaceStyle? style,
   }) => ComposeThemePreferences(
     source: source ?? this.source,
     seed: seed ?? this.seed,
     preset: preset ?? this.preset,
     mode: mode ?? this.mode,
+    pureWhite: pureWhite ?? this.pureWhite,
     style: style ?? this.style,
   );
 }

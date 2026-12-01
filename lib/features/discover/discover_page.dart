@@ -289,7 +289,7 @@ class _DiscoverPageState extends State<DiscoverPage> {
                     ),
                   if (spring)
                     SliverToBoxAdapter(
-                      child: SizedBox(height: bottomInset + 12),
+                      child: SizedBox(height: bottomInset),
                     ),
                 ],
               ),

@@ -1,10 +1,11 @@
 const cacheStrings = <String, Map<String, String>>{
   'zh': {
+    'cacheSelectedCount': '已选 {count} 项',
     'cacheManagementDone': '缓存清理完成',
-    'cacheManagement': '缓存与存储',
+    'cacheManagement': '缓存管理',
     'cacheManagementHint': '分类查看占用，清理图片、页面数据和临时文件',
-    'cacheDiskUsage': '可重建数据的磁盘占用',
-    'cacheCategories': '缓存分类',
+    'cacheDiskUsage': '磁盘缓存总量',
+    'cacheCategories': '缓存内容',
     'cachePreserved': '清理缓存不会退出登录；收藏、个人设置和已导出的图片会保留。',
     'cacheClearSelected': '清理已选',
     'cacheClearing': '正在清理',
@@ -34,6 +35,7 @@ const cacheStrings = <String, Map<String, String>>{
     'cacheDescription_diagnostics': '本地图片诊断记录，清理不影响应用数据。',
   },
   'en': {
+    'cacheSelectedCount': '{count} selected',
     'cacheManagementDone': 'Cache cleared',
     'cacheManagement': 'Cache & storage',
     'cacheManagementHint':
@@ -77,6 +79,7 @@ const cacheStrings = <String, Map<String, String>>{
         'Local image diagnostics; clearing does not affect app data.',
   },
   'ja': {
+    'cacheSelectedCount': '{count} 件選択中',
     'cacheManagementDone': 'キャッシュを削除しました',
     'cacheManagement': 'キャッシュとストレージ',
     'cacheManagementHint': '使用量を確認し、画像・ページ・一時ファイルを個別に削除',

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart'
@@ -16,6 +17,7 @@ import 'package:bangumi_flutter/core/settings/app_preferences.dart';
 import 'package:bangumi_flutter/core/settings/theme_preferences.dart';
 import 'package:bangumi_flutter/data/bangumi_repository.dart';
 import 'package:bangumi_flutter/features/discover/discover_page.dart';
+import 'package:bangumi_flutter/features/discover/spring_calendar.dart';
 import 'package:bangumi_flutter/features/profile/theme_settings_page.dart';
 import 'package:bangumi_flutter/widgets/common.dart';
 import 'package:bangumi_flutter/widgets/liquid_glass.dart';
@@ -136,6 +138,7 @@ void main() {
       expect(restored.style, InterfaceStyle.material);
       expect(restored.seed, old.seed);
       expect(restored.mode, old.mode);
+      expect(restored.pureWhite, isFalse);
       expect(restored.source, old.source);
     }
   });
@@ -158,6 +161,90 @@ void main() {
     expect(restored.mode, ThemeMode.dark);
     expect(restored.source, ThemeColorSource.system);
   });
+  testWidgets(
+    'pure white applies and persists with raised iOS cards',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 860);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final vault = _Vault();
+      final preferences = AppPreferences(vault);
+      final calendar = _Calendar();
+      const initial = ComposeThemePreferences(
+        source: ThemeColorSource.custom,
+        seed: Color(0xff256d73),
+        style: InterfaceStyle.liquidGlass,
+      );
+      await tester.pumpWidget(
+        BangumiApp(
+          repository: calendar,
+          preferences: preferences,
+          initialTheme: initial,
+        ),
+      );
+      await tester.pumpAndSettle();
+      final discover = find.byType(DiscoverPage);
+      final context = tester.element(discover);
+      final controller = AppThemeScope.maybeOf(context)!;
+      final original = Theme.of(context);
+      expect(original.colorScheme.surface, isNot(Colors.white));
+      expect(original.cardTheme.elevation, 0);
+
+      unawaited(
+        Navigator.of(context).push<void>(
+          MaterialPageRoute<void>(
+            builder: (_) => ThemeSettingsPage(controller: controller),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('theme-mode-pure-white')));
+      await tester.pumpAndSettle();
+      expect(vault.writes, 0);
+      await tester.tap(find.byKey(const ValueKey('theme-apply')));
+      await tester.pumpAndSettle();
+
+      final restored = (await preferences.load()).theme;
+      expect(restored.mode, ThemeMode.light);
+      expect(restored.pureWhite, isTrue);
+      expect(restored.seed, initial.seed);
+      expect(restored.style, initial.style);
+      final theme = Theme.of(tester.element(find.byType(ThemeSettingsPage)));
+      expect(theme.scaffoldBackgroundColor, Colors.white);
+      expect(theme.colorScheme.surface, Colors.white);
+      expect(theme.cardTheme.color, Colors.white);
+      expect(theme.cardTheme.surfaceTintColor, Colors.transparent);
+      expect(theme.cardTheme.elevation, greaterThan(0));
+      expect(theme.cardTheme.shadowColor!.a, greaterThan(0));
+      expect(theme.colorScheme.primary, original.colorScheme.primary);
+
+      Navigator.of(tester.element(find.byType(ThemeSettingsPage))).pop();
+      await tester.pumpAndSettle();
+      expect(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is Image &&
+              widget.image is AssetImage &&
+              (widget.image as AssetImage).assetName ==
+                  'assets/branding/discover_spring.png',
+        ),
+        findsNothing,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(SpringCalendarGrid),
+          matching: find.byType(Card),
+        ),
+        findsWidgets,
+      );
+      expect(calendar.reads, 1);
+      expect(tester.takeException(), isNull);
+    },
+    variant: const TargetPlatformVariant({TargetPlatform.iOS}),
+  );
+
   testWidgets('preview stays a draft; sticky Apply persists it', (
     tester,
   ) async {

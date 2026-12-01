@@ -1,5 +1,6 @@
 import '../../app/visual_style.dart';
 import '../../widgets/glass_page_bar.dart';
+import '../../widgets/settings_surface.dart';
 import '../../core/media/safe_image_thumbnail.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
@@ -114,10 +115,15 @@ class _ThemeSettingsPageState extends State<ThemeSettingsPage> {
                 (_draft.mode == ThemeMode.system &&
                     Theme.of(context).brightness == Brightness.dark))
             ? AppTheme.dark(seed: _draft.seed, style: _draft.style)
-            : AppTheme.light(seed: _draft.seed, style: _draft.style);
+            : AppTheme.light(
+              seed: _draft.seed,
+              style: _draft.style,
+              pureWhite: _draft.pureWhite,
+            );
     return Scaffold(
       extendBodyBehindAppBar: AppVisualStyle.glass(context),
       appBar: GlassPageBar(
+        raised: true,
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -139,21 +145,13 @@ class _ThemeSettingsPageState extends State<ThemeSettingsPage> {
           ],
         ),
       ),
-      bottomNavigationBar: SafeArea(
-        child: ContentFrame(
-          shrinkWrap: true,
-          maxWidth: 780,
-          child: SizedBox(
-            width: double.infinity,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
-              child: FilledButton(
-                key: const ValueKey('theme-apply'),
-                onPressed: _busy || _error == 'themeInvalid' ? null : _apply,
-                child: Text(s.t('themeApply')),
-              ),
-            ),
-          ),
+      bottomNavigationBar: SettingsFooter(
+        enabled: !_busy && _error != 'themeInvalid',
+        child: FilledButton(
+          key: const ValueKey('theme-apply'),
+          style: FilledButton.styleFrom(shape: const StadiumBorder()),
+          onPressed: _busy || _error == 'themeInvalid' ? null : _apply,
+          child: Text(s.t('themeApply')),
         ),
       ),
       body: ContentFrame(
@@ -174,7 +172,7 @@ class _ThemeSettingsPageState extends State<ThemeSettingsPage> {
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 20),
-            SurfaceBlock(
+            SettingsPanel(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -188,10 +186,11 @@ class _ThemeSettingsPageState extends State<ThemeSettingsPage> {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        for (final (mode, label) in [
-                          (ThemeMode.light, 'themeLight'),
-                          (ThemeMode.dark, 'themeDark'),
-                          (ThemeMode.system, 'themeAuto'),
+                        for (final (mode, pureWhite, label) in [
+                          (ThemeMode.light, false, 'themeLight'),
+                          (ThemeMode.light, true, 'themePureWhite'),
+                          (ThemeMode.dark, false, 'themeDark'),
+                          (ThemeMode.system, false, 'themeAuto'),
                         ])
                           Expanded(
                             child: Padding(
@@ -202,12 +201,19 @@ class _ThemeSettingsPageState extends State<ThemeSettingsPage> {
                                 mode: mode,
                                 label: s.t(label),
                                 seed: _draft.seed,
-                                selected: _draft.mode == mode,
+                                pureWhite: pureWhite,
+                                selected:
+                                    _draft.mode == mode &&
+                                    (mode != ThemeMode.light ||
+                                        _draft.pureWhite == pureWhite),
                                 onTap:
                                     _busy
                                         ? null
                                         : () => _select(
-                                          _draft.copyWith(mode: mode),
+                                          _draft.copyWith(
+                                            mode: mode,
+                                            pureWhite: pureWhite,
+                                          ),
                                         ),
                               ),
                             ),
@@ -219,7 +225,7 @@ class _ThemeSettingsPageState extends State<ThemeSettingsPage> {
               ),
             ),
             const SizedBox(height: 14),
-            SurfaceBlock(
+            SettingsPanel(
               padding: EdgeInsets.zero,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -447,6 +453,7 @@ class _ThemeSettingsPageState extends State<ThemeSettingsPage> {
 class _AppearanceOption extends StatelessWidget {
   const _AppearanceOption({
     required this.mode,
+    required this.pureWhite,
     required this.label,
     required this.seed,
     required this.selected,
@@ -454,6 +461,7 @@ class _AppearanceOption extends StatelessWidget {
   });
 
   final ThemeMode mode;
+  final bool pureWhite;
   final String label;
   final Color seed;
   final bool selected;
@@ -466,32 +474,41 @@ class _AppearanceOption extends StatelessWidget {
       selected: selected,
       button: true,
       child: InkWell(
-        key: ValueKey('theme-mode-${mode.name}'),
+        key: ValueKey(
+          pureWhite ? 'theme-mode-pure-white' : 'theme-mode-${mode.name}',
+        ),
         borderRadius: BorderRadius.circular(12),
         onTap: onTap,
         child: Column(
           children: [
             AspectRatio(
               aspectRatio: .68,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (mode != ThemeMode.dark)
-                      Expanded(
-                        child: _AppearancePreview(seed: seed, dark: false),
-                      ),
-                    if (mode == ThemeMode.system) const SizedBox(width: 2),
-                    if (mode != ThemeMode.light)
-                      Expanded(
-                        child: _AppearancePreview(seed: seed, dark: true),
-                      ),
-                  ],
+              child: SettingsShadow(
+                radius: 12,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (mode != ThemeMode.dark)
+                        Expanded(
+                          child: _AppearancePreview(
+                            seed: seed,
+                            dark: false,
+                            pureWhite: pureWhite,
+                          ),
+                        ),
+                      if (mode == ThemeMode.system) const SizedBox(width: 2),
+                      if (mode != ThemeMode.light)
+                        Expanded(
+                          child: _AppearancePreview(seed: seed, dark: true),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 9),
             Icon(
               selected
                   ? Icons.radio_button_checked
@@ -518,10 +535,15 @@ class _AppearanceOption extends StatelessWidget {
 }
 
 class _AppearancePreview extends StatelessWidget {
-  const _AppearancePreview({required this.seed, required this.dark});
+  const _AppearancePreview({
+    required this.seed,
+    required this.dark,
+    this.pureWhite = false,
+  });
 
   final Color seed;
   final bool dark;
+  final bool pureWhite;
 
   @override
   Widget build(BuildContext context) {
@@ -529,6 +551,49 @@ class _AppearancePreview extends StatelessWidget {
       seedColor: seed,
       brightness: dark ? Brightness.dark : Brightness.light,
     );
+    if (pureWhite) {
+      return ColoredBox(
+        color: Colors.white,
+        child: Padding(
+          padding: const EdgeInsets.all(7),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: SizedBox(
+                  width: 17,
+                  height: 4,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: palette.primary,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 6),
+              for (var i = 0; i < 3; i++)
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: SettingsShadow(
+                      radius: 4,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          border: Border.all(color: const Color(0xFFE8E8EB)),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+    }
     return ColoredBox(
       color: palette.surfaceContainerHigh,
       child: Column(
