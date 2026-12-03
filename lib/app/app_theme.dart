@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'app_motion.dart';
 import 'visual_style.dart';
@@ -11,25 +12,42 @@ abstract final class AppTheme {
     Color? seed,
     ColorScheme? dynamicScheme,
     InterfaceStyle style = InterfaceStyle.material,
+    bool pureWhite = false,
   }) {
-    if (dynamicScheme != null) return _build(dynamicScheme, style);
-    if (seed != null) {
-      return _build(ColorScheme.fromSeed(seedColor: seed), style);
+    final ColorScheme scheme;
+    if (dynamicScheme != null) {
+      scheme = dynamicScheme;
+    } else if (seed != null) {
+      scheme = ColorScheme.fromSeed(seedColor: seed);
+    } else {
+      final glass = style == InterfaceStyle.liquidGlass;
+      scheme = ColorScheme.fromSeed(
+        seedColor: _brand,
+        primary: glass ? const Color(0xFFA83058) : _brand,
+        surface: glass ? const Color(0xFFFCFAF9) : const Color(0xFFFFF9FB),
+        surfaceContainerLowest: Colors.white,
+      );
     }
-    final scheme = ColorScheme.fromSeed(
-      seedColor: _brand,
-      brightness: Brightness.light,
-      primary:
-          style == InterfaceStyle.liquidGlass
-              ? const Color(0xFFA83058)
-              : _brand,
-      surface:
-          style == InterfaceStyle.liquidGlass
-              ? const Color(0xFFFCFAF9)
-              : const Color(0xFFFFF9FB),
-      surfaceContainerLowest: Colors.white,
+    return _build(
+      pureWhite
+          ? scheme.copyWith(
+            surface: Colors.white,
+            surfaceBright: Colors.white,
+            surfaceDim: const Color(0xFFF8F8FA),
+            surfaceContainerLowest: Colors.white,
+            surfaceContainerLow: const Color(0xFFFDFDFD),
+            surfaceContainer: const Color(0xFFFCFCFD),
+            surfaceContainerHigh: const Color(0xFFFAFAFB),
+            surfaceContainerHighest: const Color(0xFFF6F6F8),
+            onSurface: const Color(0xFF17171A),
+            onSurfaceVariant: const Color(0xFF55555B),
+            outline: const Color(0xFF77777D),
+            outlineVariant: const Color(0xFFDDDEE2),
+          )
+          : scheme,
+      style,
+      pureWhite: pureWhite,
     );
-    return _build(scheme, style);
   }
 
   static ThemeData dark({
@@ -54,14 +72,22 @@ abstract final class AppTheme {
     return _build(scheme, style);
   }
 
-  static ThemeData _build(ColorScheme scheme, InterfaceStyle style) {
+  static ThemeData _build(
+    ColorScheme scheme,
+    InterfaceStyle style, {
+    bool pureWhite = false,
+  }) {
     final glass = style == InterfaceStyle.liquidGlass;
+    final ios = defaultTargetPlatform == TargetPlatform.iOS;
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
-      scaffoldBackgroundColor: glass ? Colors.transparent : scheme.surface,
-      extensions: [AppVisualStyle(style)],
+      scaffoldBackgroundColor:
+          glass && !pureWhite ? Colors.transparent : scheme.surface,
+      extensions: [AppVisualStyle(style, pureWhite: pureWhite)],
       fontFamilyFallback: const [
+        'PingFang SC',
+        'Hiragino Sans GB',
         'Microsoft YaHei UI',
         'Microsoft YaHei',
         'Noto Sans CJK SC',
@@ -95,15 +121,22 @@ abstract final class AppTheme {
             ),
           ),
       cardTheme: CardThemeData(
-        elevation: glass ? 0 : 1,
-        shadowColor: scheme.shadow.withValues(alpha: 0.16),
-        surfaceTintColor: scheme.primary.withValues(alpha: 0.035),
+        elevation: pureWhite ? 3 : (glass || ios ? 0 : 1),
+        shadowColor: scheme.shadow.withValues(
+          alpha: pureWhite ? .14 : (ios ? 0 : .16),
+        ),
+        surfaceTintColor:
+            pureWhite
+                ? Colors.transparent
+                : scheme.primary.withValues(alpha: ios ? 0 : .035),
         margin: EdgeInsets.zero,
         color: scheme.surfaceContainerLowest,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(glass ? 20 : 16),
           side: BorderSide(
-            color: scheme.outlineVariant.withValues(alpha: 0.55),
+            color: scheme.outlineVariant.withValues(
+              alpha: pureWhite ? .34 : (ios ? .32 : .55),
+            ),
           ),
         ),
       ),
@@ -190,14 +223,21 @@ abstract final class AppTheme {
         ),
       ),
       dividerColor: scheme.outlineVariant.withValues(alpha: 0.55),
-      splashFactory: glass ? InkRipple.splashFactory : InkSparkle.splashFactory,
+      // InkSparkle 是 Android 12 的火花水波，iOS 上换成常规水波。
+      splashFactory:
+          glass || ios ? InkRipple.splashFactory : InkSparkle.splashFactory,
       appBarTheme: AppBarTheme(
         elevation: 0,
-        scrolledUnderElevation: glass ? 0 : 1,
+        scrolledUnderElevation: glass || pureWhite ? 0 : 1,
         centerTitle: false,
-        backgroundColor: scheme.surface.withValues(alpha: glass ? .9 : .94),
+        backgroundColor:
+            pureWhite
+                ? scheme.surface
+                : scheme.surface.withValues(alpha: glass ? .9 : .94),
         surfaceTintColor:
-            glass ? Colors.transparent : scheme.primary.withValues(alpha: 0.06),
+            glass || pureWhite
+                ? Colors.transparent
+                : scheme.primary.withValues(alpha: .06),
       ),
       dialogTheme: DialogThemeData(
         elevation: 8,

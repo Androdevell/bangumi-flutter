@@ -191,6 +191,15 @@ class _AppShellState extends State<AppShell> {
           if (!showRail) {
             final floating = glass || ios;
             final nativeGlass = IosGlassSurface.enabled(context);
+            final safeBottom = MediaQuery.paddingOf(context).bottom;
+            // SafeArea 的 minimum 是下限而不是叠加，这里按同样的口径算栏的实际占用。
+            final barInset =
+                floating
+                    ? _IosFloatingNavigation.height +
+                        (safeBottom > _IosFloatingNavigation.bottomGap
+                            ? safeBottom
+                            : _IosFloatingNavigation.bottomGap)
+                    : 0.0;
             final navigation =
                 ios
                     ? _IosFloatingNavigation(
@@ -216,12 +225,21 @@ class _AppShellState extends State<AppShell> {
                     );
             return Scaffold(
               extendBody: floating,
-              body: ios ? IosFloatingTabBody(child: content) : content,
+              // 始终包一层：切换风格时树形不变，页面状态与滚动位置才不会被重建。
+              body: IosFloatingTabBody(
+                inset: floating ? barInset : 0,
+                child: content,
+              ),
               bottomNavigationBar:
                   floating
                       ? SafeArea(
                         top: false,
-                        minimum: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+                        minimum: EdgeInsets.fromLTRB(
+                          12,
+                          0,
+                          12,
+                          _IosFloatingNavigation.bottomGap,
+                        ),
                         child: Align(
                           heightFactor: 1,
                           child: ConstrainedBox(
@@ -314,8 +332,9 @@ class _IosFloatingNavigation extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int> onSelected;
   final bool nativeGlass;
-  static const browseIndex = 2;
-  static const height = 64.0;
+
+  static const height = 56.0;
+  static const bottomGap = 10.0;
 
   Widget _surface(Widget child) => IosGlassSurface(
     radius: height / 2,
@@ -334,15 +353,8 @@ class _IosFloatingNavigation extends StatelessWidget {
     final destination = destinations[index];
     final selected = selectedIndex == index;
     final colors = Theme.of(context).colorScheme;
-    final ink = selected ? colors.onPrimaryContainer : colors.onSurface;
-    const icons = [
-      Icons.public_outlined,
-      Icons.calendar_today_outlined,
-      Icons.explore_outlined,
-      Icons.layers_outlined,
-      Icons.person_outline_rounded,
-    ];
-    final shape = BorderRadius.circular(height / 2);
+    // 未选中退到次要灰，选中才用品牌深色：层级靠明度表达，不依赖玻璃染色。
+    final ink = selected ? colors.onPrimaryContainer : colors.onSurfaceVariant;
     return Semantics(
       key: ValueKey('ios-tab-$index'),
       label: destination.label,
@@ -350,29 +362,22 @@ class _IosFloatingNavigation extends StatelessWidget {
       button: true,
       onTap: () => _tap(index),
       child: ExcludeSemantics(
-        child: Tooltip(
-          message: destination.label,
-          child: IosGlassTapTarget(
-            color:
-                selected && index == browseIndex
-                    ? colors.primaryContainer.withAlpha(nativeGlass ? 102 : 205)
-                    : Colors.transparent,
-            borderRadius: shape,
-            onTap: () => _tap(index),
-            child: Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (index == 0)
-                    CustomPaint(
-                      size: const Size(25, 23),
-                      painter: _OrbitIcon(ink),
-                    )
-                  else
-                    Icon(icons[index], size: 23, color: ink),
-                  const SizedBox(height: 3),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 3),
+        child: IosGlassTapTarget(
+          borderRadius: BorderRadius.circular(height / 2),
+          onTap: () => _tap(index),
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  selected ? destination.selectedIcon : destination.icon,
+                  size: 22,
+                  color: ink,
+                ),
+                const SizedBox(height: 2),
+                Flexible(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 2),
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text(
@@ -381,13 +386,13 @@ class _IosFloatingNavigation extends StatelessWidget {
                         style: Theme.of(context).textTheme.labelSmall?.copyWith(
                           color: ink,
                           fontWeight:
-                              selected ? FontWeight.w700 : FontWeight.w500,
+                              selected ? FontWeight.w600 : FontWeight.w500,
                         ),
                       ),
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
@@ -397,96 +402,53 @@ class _IosFloatingNavigation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
+    key: const ValueKey('ios-navigation-main'),
     height: height,
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Expanded(
-          child: KeyedSubtree(
-            key: const ValueKey('ios-navigation-main'),
-            child: _surface(
-              Padding(
-                padding: const EdgeInsets.all(4),
-                child: LayoutBuilder(
-                  builder: (context, bounds) {
-                    final mainTabs = [
-                      for (var i = 0; i < destinations.length; i++)
-                        if (i != browseIndex) i,
-                    ];
-                    final active = mainTabs.indexOf(selectedIndex);
-                    final width = bounds.maxWidth / mainTabs.length;
-                    return Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        if (active >= 0)
-                          AnimatedPositionedDirectional(
-                            start: active * width,
-                            top: 0,
-                            bottom: 0,
-                            width: width,
-                            duration: AppMotionPolicy.duration(context, 220),
-                            curve: Curves.easeOutCubic,
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(height / 2),
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .primaryContainer
-                                    .withAlpha(nativeGlass ? 145 : 215),
-                              ),
-                            ),
-                          ),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            for (final index in mainTabs)
-                              Expanded(child: _button(context, index)),
-                          ],
+    child: _surface(
+      Padding(
+        padding: const EdgeInsets.all(4),
+        child: LayoutBuilder(
+          builder: (context, bounds) {
+            final width = bounds.maxWidth / destinations.length;
+            return Stack(
+              fit: StackFit.expand,
+              children: [
+                if (selectedIndex < destinations.length)
+                  AnimatedPositionedDirectional(
+                    start: selectedIndex * width,
+                    top: 0,
+                    bottom: 0,
+                    width: width,
+                    duration: AppMotionPolicy.duration(context, 220),
+                    curve: Curves.easeOutCubic,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 4,
+                      ),
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(height / 2),
+                          color: Theme.of(context).colorScheme.primaryContainer
+                              .withAlpha(nativeGlass ? 145 : 215),
                         ),
-                      ],
-                    );
-                  },
+                      ),
+                    ),
+                  ),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var index = 0; index < destinations.length; index++)
+                      Expanded(child: _button(context, index)),
+                  ],
                 ),
-              ),
-            ),
-          ),
+              ],
+            );
+          },
         ),
-        const SizedBox(width: 8),
-        SizedBox(
-          key: const ValueKey('ios-navigation-browse'),
-          width: height,
-          child: _surface(
-            Padding(
-              padding: const EdgeInsets.all(4),
-              child: _button(context, browseIndex),
-            ),
-          ),
-        ),
-      ],
+      ),
     ),
   );
-}
-
-class _OrbitIcon extends CustomPainter {
-  const _OrbitIcon(this.color);
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.translate(size.width / 2, size.height / 2);
-    canvas.rotate(-.52);
-    final pen =
-        Paint()
-          ..color = color
-          ..strokeWidth = 1.6
-          ..style = PaintingStyle.stroke;
-    canvas.drawCircle(Offset.zero, 7.5, pen);
-    final ring = Rect.fromCenter(center: Offset.zero, width: 25, height: 7);
-    canvas.drawArc(ring, -.92, 5.0, false, pen);
-  }
-
-  @override
-  bool shouldRepaint(_OrbitIcon oldDelegate) => color != oldDelegate.color;
 }
 
 class _RailSurface extends StatelessWidget {

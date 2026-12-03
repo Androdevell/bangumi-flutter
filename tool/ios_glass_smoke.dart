@@ -11,6 +11,7 @@ import 'package:flutter/gestures.dart';
 import 'package:bangumi_flutter/widgets/subject_card.dart';
 import 'package:flutter/material.dart';
 import 'package:bangumi_flutter/app/app_links.dart';
+import 'package:bangumi_flutter/app/visual_style.dart';
 import 'package:bangumi_flutter/features/search/subject_search_page.dart';
 import 'package:bangumi_flutter/features/profile/theme_settings_page.dart';
 import 'package:path_provider/path_provider.dart';
@@ -107,12 +108,33 @@ Future<void> main(List<String> args) async {
         whileWaiting: (element) => element == null,
       );
       await capture('theme-settings');
-      await Navigator.of(appearance!).maybePop();
+      const white = ValueKey('theme-mode-pure-white');
+      await _waitFor(() async => _find(white) != null);
+      await _tap(white, pointer: 31);
+      await _waitFor(() async => AppVisualStyle.usesPureWhite(_find(white)!));
+      await capture('theme-white-preview');
+      final apply =
+          _find(const ValueKey('theme-apply'))!.widget as FilledButton;
+      apply.onPressed!();
+      final settings = appearance!.widget as ThemeSettingsPage;
+      await _waitFor(() async => settings.controller.settings.pureWhite);
+      await Navigator.of(appearance).maybePop();
       await _waitFor(
         () async =>
             _findWhere((element) => element.widget is ThemeSettingsPage) ==
             null,
       );
+      const discoverKey = ValueKey('ios-tab-0');
+      await _tap(discoverKey, pointer: 32);
+      await _waitFor(() async {
+        final tab = _find(discoverKey);
+        return tab != null &&
+            (tab.widget as Semantics).properties.selected == true &&
+            Theme.of(tab).scaffoldBackgroundColor == Colors.white;
+      });
+      final list = _scrollable('discover-scroll');
+      list?.jumpTo(0);
+      await capture('discover-white');
     }
   }
   final searchContext = _find(const ValueKey('ios-tab-2'))!;

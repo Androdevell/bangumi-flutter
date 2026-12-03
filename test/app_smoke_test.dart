@@ -20,20 +20,48 @@ void main() {
       await tester.pumpAndSettle();
 
       final main = find.byKey(const ValueKey('ios-navigation-main'));
-      final browse = find.byKey(const ValueKey('ios-navigation-browse'));
       final mainBounds = tester.getRect(main);
-      final browseBounds = tester.getRect(browse);
       expect(mainBounds.left, greaterThan(0));
-      expect(browseBounds.right, lessThan(390));
-      expect(browseBounds.bottom, lessThan(844));
-      expect(browseBounds.left, greaterThan(mainBounds.right));
-      expect(browseBounds.width, browseBounds.height);
-      for (final label in ['发现', '时间线', '超展开', '我的']) {
+      expect(mainBounds.right, lessThan(390));
+      expect(mainBounds.bottom, lessThan(844));
+      expect(find.byKey(const ValueKey('ios-navigation-browse')), findsNothing);
+      for (final label in ['发现', '时间线', '浏览', '超展开', '我的']) {
         expect(find.descendant(of: main, matching: find.text(label)), findsOne);
       }
       await tester.tap(find.text('浏览'));
       await tester.pumpAndSettle();
       expect(find.byType(BrowsePage), findsOne);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+    variant: const TargetPlatformVariant({TargetPlatform.iOS}),
+  );
+
+  testWidgets(
+    'compact iOS tabs and browse grid fit larger text',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 760);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 1.8;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpWidget(BangumiApp(repository: _FakeRepository()));
+      await tester.pumpAndSettle();
+      for (final index in [1, 2]) {
+        await tester.tap(find.byKey(ValueKey('ios-tab-$index')));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      }
+      final grid = tester.widget<SliverGrid>(
+        find.descendant(
+          of: find.byType(BrowsePage),
+          matching: find.byType(SliverGrid),
+        ),
+      );
+      expect(
+        (grid.gridDelegate as SliverGridDelegateWithFixedCrossAxisCount)
+            .crossAxisCount,
+        1,
+      );
       await tester.pumpWidget(const SizedBox.shrink());
     },
     variant: const TargetPlatformVariant({TargetPlatform.iOS}),

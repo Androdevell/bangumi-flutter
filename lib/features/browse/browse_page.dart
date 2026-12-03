@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/visual_style.dart';
-import '../../widgets/glass_page_bar.dart';
+import '../../app/app_motion.dart';
 import '../../core/app_strings.dart';
 import '../../core/models.dart';
 import '../../core/paged_controller.dart';
@@ -50,11 +50,11 @@ class _BrowsePageState extends State<BrowsePage> {
   }
 
   static const _types = [
-    ('动画', 2),
-    ('书籍', 1),
-    ('音乐', 3),
-    ('游戏', 4),
-    ('三次元', 6),
+    ('动画', 2, Icons.live_tv_rounded),
+    ('书籍', 1, Icons.menu_book_rounded),
+    ('音乐', 3, Icons.album_outlined),
+    ('游戏', 4, Icons.sports_esports_outlined),
+    ('三次元', 6, Icons.movie_outlined),
   ];
   static const _sorts = [('热门', 'trends'), ('评分', 'rank'), ('日期', 'date')];
 
@@ -79,14 +79,144 @@ class _BrowsePageState extends State<BrowsePage> {
     _subjects.reset();
   }
 
-  List<Widget> _typeChips() => [
-    for (var index = 0; index < _types.length; index++)
-      ChoiceChip(
-        label: Text(_types[index].$1),
-        selected: _type == index,
-        onSelected: (_) => _changeFilters(type: index),
+  Widget _header(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return SliverPadding(
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 8),
+      sliver: SliverToBoxAdapter(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const PageHeader(title: AppStrings.browse),
+            const SizedBox(height: 14),
+            _BrowseSearch(
+              onTap:
+                  () => showSubjectSearch(
+                    context: context,
+                    repository: widget.repository,
+                    type: _types[_type].$2,
+                  ),
+            ),
+            const SizedBox(height: 14),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final cellWidth = constraints.maxWidth / _types.length;
+                final labelWidth =
+                    MediaQuery.textScalerOf(context).scale(13) * 3 + 12;
+                return SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      for (var index = 0; index < _types.length; index++)
+                        SizedBox(
+                          width: cellWidth.clamp(labelWidth, labelWidth + 55),
+                          child: _TypeButton(
+                            label: _types[index].$1,
+                            icon: _types[index].$3,
+                            selected: index == _type,
+                            onTap: () => _changeFilters(type: index),
+                          ),
+                        ),
+                    ],
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '${_types[_type].$1}条目',
+                    style: theme.textTheme.titleLarge,
+                  ),
+                ),
+                PopupMenuButton<int>(
+                  tooltip: '排序',
+                  initialValue: _sort,
+                  onSelected: (value) => _changeFilters(sort: value),
+                  itemBuilder:
+                      (_) => [
+                        for (var index = 0; index < _sorts.length; index++)
+                          CheckedPopupMenuItem(
+                            checked: index == _sort,
+                            value: index,
+                            child: Text('${_sorts[index].$1}排序'),
+                          ),
+                      ],
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 44),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.sort_rounded,
+                          size: 18,
+                          color: colors.primary,
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          _sorts[_sort].$1,
+                          style: theme.textTheme.labelLarge,
+                        ),
+                        const Icon(Icons.expand_more_rounded, size: 16),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
-  ];
+    );
+  }
+
+  Widget _subjectGrid(List<Subject> subjects) => SliverPadding(
+    padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
+    sliver: SliverLayoutBuilder(
+      builder: (context, constraints) {
+        final theme = Theme.of(context);
+        const gap = 12.0;
+        final width = constraints.crossAxisExtent;
+        final scaler = MediaQuery.textScalerOf(context);
+        final titleSize = scaler.scale(theme.textTheme.titleMedium!.fontSize!);
+        final columns = ((width + gap) / (titleSize * 8 + gap)).floor().clamp(
+          1,
+          (width / 190).round().clamp(2, 6),
+        );
+        final coverWidth = (width - gap * (columns - 1)) / columns;
+        final captionHeight =
+            titleSize * 2.5 +
+            scaler.scale(theme.textTheme.bodySmall!.fontSize!) * 1.2 +
+            26;
+        return SliverGrid(
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: columns,
+            crossAxisSpacing: gap,
+            mainAxisSpacing: 16,
+            mainAxisExtent: coverWidth * 1.30 + captionHeight,
+          ),
+          delegate: SliverChildBuilderDelegate(
+            (context, index) => SubjectCard(
+              posterFirst: true,
+              subject: subjects[index],
+              heroTag: 'browse-$index-${subjects[index].id}',
+              onTap:
+                  () => openSubjectDetails(
+                    context,
+                    subject: subjects[index],
+                    repository: widget.repository,
+                    heroTag: 'browse-$index-${subjects[index].id}',
+                  ),
+            ),
+            childCount: subjects.length,
+          ),
+        );
+      },
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -113,92 +243,7 @@ class _BrowsePageState extends State<BrowsePage> {
                   key: const PageStorageKey('browse-scroll'),
                   physics: const AlwaysScrollableScrollPhysics(),
                   slivers: [
-                    const SliverPadding(
-                      padding: EdgeInsets.fromLTRB(24, 22, 24, 18),
-                      sliver: SliverToBoxAdapter(
-                        child: PageHeader(
-                          title: AppStrings.browse,
-                          subtitle: '按类型与热度发现新条目',
-                        ),
-                      ),
-                    ),
-                    SliverPadding(
-                      padding: const EdgeInsets.symmetric(horizontal: 24),
-                      sliver: SliverToBoxAdapter(
-                        child: TextField(
-                          readOnly: true,
-                          onTap:
-                              () => showSubjectSearch(
-                                context: context,
-                                repository: widget.repository,
-                                type: _types[_type].$2,
-                              ),
-                          decoration: const InputDecoration(
-                            hintText: AppStrings.searchHint,
-                            prefixIcon: Icon(Icons.search_rounded),
-                          ),
-                        ),
-                      ),
-                    ),
-                    SliverPadding(
-                      padding: const EdgeInsets.fromLTRB(24, 16, 24, 12),
-                      sliver: SliverToBoxAdapter(
-                        child:
-                            AppVisualStyle.glass(context)
-                                ? GlassFilterStrip(
-                                  child: Row(children: _typeChips()),
-                                )
-                                : Wrap(
-                                  spacing: 8,
-                                  runSpacing: 8,
-                                  children: _typeChips(),
-                                ),
-                      ),
-                    ),
-                    SliverPadding(
-                      padding: const EdgeInsets.fromLTRB(24, 2, 16, 10),
-                      sliver: SliverToBoxAdapter(
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                '${_types[_type].$1}条目',
-                                style: Theme.of(context).textTheme.titleLarge,
-                              ),
-                            ),
-                            PopupMenuButton<int>(
-                              tooltip: '排序',
-                              initialValue: _sort,
-                              onSelected:
-                                  (value) => _changeFilters(sort: value),
-                              itemBuilder:
-                                  (_) => [
-                                    for (
-                                      var index = 0;
-                                      index < _sorts.length;
-                                      index++
-                                    )
-                                      PopupMenuItem(
-                                        value: index,
-                                        child: Text('${_sorts[index].$1}排序'),
-                                      ),
-                                  ],
-                              child: Padding(
-                                padding: const EdgeInsets.all(8),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const Icon(Icons.sort_rounded),
-                                    const SizedBox(width: 6),
-                                    Text(_sorts[_sort].$1),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
+                    _header(context),
                     if (_subjects.loading && subjects.isEmpty)
                       const SliverFillRemaining(child: LoadingView())
                     else if (_subjects.error != null && subjects.isEmpty)
@@ -211,33 +256,7 @@ class _BrowsePageState extends State<BrowsePage> {
                     else if (subjects.isEmpty)
                       const SliverFillRemaining(child: EmptyView())
                     else
-                      SliverPadding(
-                        padding: const EdgeInsets.fromLTRB(24, 0, 24, 30),
-                        sliver: SliverGrid(
-                          gridDelegate:
-                              const SliverGridDelegateWithMaxCrossAxisExtent(
-                                maxCrossAxisExtent: 220,
-                                mainAxisSpacing: 14,
-                                crossAxisSpacing: 14,
-                                childAspectRatio: 0.60,
-                              ),
-                          delegate: SliverChildBuilderDelegate(
-                            (context, index) => SubjectCard(
-                              subject: subjects[index],
-                              heroTag: 'browse-$index-${subjects[index].id}',
-                              onTap:
-                                  () => openSubjectDetails(
-                                    context,
-                                    subject: subjects[index],
-                                    repository: widget.repository,
-                                    heroTag:
-                                        'browse-$index-${subjects[index].id}',
-                                  ),
-                            ),
-                            childCount: subjects.length,
-                          ),
-                        ),
-                      ),
+                      _subjectGrid(subjects),
                     if (subjects.isNotEmpty)
                       SliverToBoxAdapter(
                         child: PagedFooter(
@@ -257,5 +276,92 @@ class _BrowsePageState extends State<BrowsePage> {
         ),
       ),
     );
+  }
+}
+
+class _TypeButton extends StatelessWidget {
+  const _TypeButton({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final color = selected ? colors.primary : colors.onSurfaceVariant;
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Column(
+          children: [
+            AnimatedContainer(
+              duration: AppMotionPolicy.duration(context, 180),
+              width: 48,
+              height: 36,
+              decoration: BoxDecoration(
+                color:
+                    selected
+                        ? colors.primary.withValues(alpha: .13)
+                        : colors.surfaceContainerHigh,
+                borderRadius: BorderRadius.circular(13),
+              ),
+              child: Icon(icon, size: 21, color: color),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              label,
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: color,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _BrowseSearch extends StatelessWidget {
+  const _BrowseSearch({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final glass = AppVisualStyle.glass(context);
+    final border = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(24),
+      borderSide: BorderSide.none,
+    );
+    final field = TextField(
+      readOnly: true,
+      onTap: onTap,
+      decoration: InputDecoration(
+        hintText: AppStrings.searchHint,
+        prefixIcon: const Icon(Icons.search_rounded),
+        border: border,
+        enabledBorder: border,
+        filled: !glass,
+        fillColor: colors.surfaceContainerHigh,
+        contentPadding: const EdgeInsets.symmetric(
+          vertical: 11,
+          horizontal: 14,
+        ),
+      ),
+    );
+    return glass
+        ? IosGlassSurface(radius: 24, subdued: true, child: field)
+        : field;
   }
 }

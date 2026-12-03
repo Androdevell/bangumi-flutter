@@ -1,7 +1,8 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
-import '../../widgets/glass_page_bar.dart';
+import '../../app/app_motion.dart';
+import '../../app/visual_style.dart';
 import '../../core/app_strings.dart';
 import '../../core/models.dart';
 import '../../core/localization/app_localizations.dart';
@@ -78,7 +79,7 @@ class _TimelinePageState extends State<TimelinePage> {
     return SafeArea(
       bottom: bottomInset == 0,
       child: ContentFrame(
-        maxWidth: 940,
+        maxWidth: 760,
         child: FutureBuilder<List<TimelineEntry>>(
           future: _entries,
           builder: (context, snapshot) {
@@ -88,13 +89,13 @@ class _TimelinePageState extends State<TimelinePage> {
               child: ListView(
                 key: const PageStorageKey('timeline-scroll'),
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: EdgeInsets.fromLTRB(24, 22, 24, 30 + bottomInset),
+                padding: EdgeInsets.fromLTRB(18, 18, 18, 24 + bottomInset),
                 children: [
                   PageHeader(
                     title: AppStrings.timeline,
                     subtitle: '收藏、进度、吐槽与社区动态',
                     actions: [
-                      IconButton.filledTonal(
+                      IconButton(
                         tooltip: '刷新',
                         onPressed: _reload,
                         icon: const Icon(Icons.refresh_rounded),
@@ -102,30 +103,10 @@ class _TimelinePageState extends State<TimelinePage> {
                     ],
                   ),
                   const SizedBox(height: 20),
-                  GlassFilterStrip(
-                    child: SegmentedButton<int>(
-                      segments: [
-                        const ButtonSegment(
-                          value: 0,
-                          label: Text('全部'),
-                          icon: Icon(Icons.public_rounded),
-                        ),
-                        ButtonSegment(
-                          value: 1,
-                          label: const Text('好友'),
-                          icon: const Icon(Icons.people_outline_rounded),
-                          enabled: widget.repository.isLoggedIn,
-                        ),
-                        const ButtonSegment(
-                          value: 2,
-                          label: Text('吐槽'),
-                          icon: Icon(Icons.chat_bubble_outline_rounded),
-                        ),
-                      ],
-                      selected: {_filter},
-                      showSelectedIcon: false,
-                      onSelectionChanged: (value) => _select(value.first),
-                    ),
+                  _TimelineFilters(
+                    selected: _filter,
+                    allowFriends: widget.repository.isLoggedIn,
+                    onSelect: _select,
                   ),
                   const SizedBox(height: 18),
                   if (_filter == 2)
@@ -181,6 +162,39 @@ class _TimelinePageState extends State<TimelinePage> {
   }
 }
 
+class _TimelineFilters extends StatelessWidget {
+  const _TimelineFilters({
+    required this.selected,
+    required this.allowFriends,
+    required this.onSelect,
+  });
+
+  final int selected;
+  final bool allowFriends;
+  final ValueChanged<int> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final control = SegmentedButton<int>(
+      expandedInsets: EdgeInsets.zero,
+      segments: [
+        const ButtonSegment(value: 0, label: Text('全部')),
+        ButtonSegment(value: 1, label: const Text('好友'), enabled: allowFriends),
+        const ButtonSegment(value: 2, label: Text('吐槽')),
+      ],
+      selected: {selected},
+      showSelectedIcon: false,
+      onSelectionChanged: (values) => onSelect(values.first),
+    );
+    if (!AppVisualStyle.glass(context)) return control;
+    return IosGlassSurface(
+      radius: 24,
+      subdued: true,
+      child: Padding(padding: const EdgeInsets.all(3), child: control),
+    );
+  }
+}
+
 class _DateHeader extends StatelessWidget {
   const _DateHeader({required this.label});
   final String label;
@@ -188,16 +202,13 @@ class _DateHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
     children: [
-      Container(
-        width: 7,
-        height: 7,
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.primary,
-          shape: BoxShape.circle,
-        ),
+      Icon(
+        Icons.calendar_today_outlined,
+        size: 16,
+        color: Theme.of(context).colorScheme.primary,
       ),
-      const SizedBox(width: 9),
-      Text(label, style: Theme.of(context).textTheme.titleSmall),
+      const SizedBox(width: 8),
+      Text(label, style: Theme.of(context).textTheme.titleMedium),
       const SizedBox(width: 12),
       const Expanded(child: Divider()),
     ],
@@ -315,226 +326,218 @@ class _TimelineTileState extends State<_TimelineTile> {
   @override
   Widget build(BuildContext context) {
     final entry = widget.entry;
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final hasSubject =
+        entry.subjectId > 0 ||
+        entry.imageUrl.isNotEmpty ||
+        entry.detail.isNotEmpty;
+    final metadata = [
+      entry.action,
+      entry.relativeTime(),
+      entry.sourceName,
+    ].where((value) => value.isNotEmpty).join(' · ');
     return TweenAnimationBuilder<double>(
-      duration: const Duration(milliseconds: 320),
+      duration: AppMotionPolicy.duration(context, 220),
       curve: Curves.easeOutCubic,
       tween: Tween(begin: 0, end: 1),
-      builder:
-          (context, value, child) => Opacity(
-            opacity: value,
-            child: Transform.translate(
-              offset: Offset(0, 12 * (1 - value)),
-              child: child,
-            ),
-          ),
+      builder: (context, value, child) => Opacity(opacity: value, child: child),
       child: Padding(
-        padding: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.only(bottom: 12),
         child: Card(
           clipBehavior: Clip.antiAlias,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 14, 10, 9),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                InkWell(
-                  customBorder: const CircleBorder(),
-                  onTap: _openUser,
-                  child: CircleAvatar(
-                    radius: 22,
-                    backgroundColor: entry.color.withValues(alpha: 0.18),
-                    foregroundColor: entry.color,
-                    backgroundImage:
-                        entry.avatarUrl.isEmpty
-                            ? null
-                            : CachedNetworkImageProvider(
-                              entry.avatarUrl,
-                              cacheManager: AppImageCache.manager,
-                              maxWidth: 160,
-                            ),
-                    child:
-                        entry.avatarUrl.isEmpty
-                            ? Text(
-                              entry.user.isEmpty
-                                  ? '?'
-                                  : entry.user.substring(0, 1).toUpperCase(),
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
+                Row(
+                  children: [
+                    Expanded(
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: entry.username.isEmpty ? null : _openUser,
+                        child: Row(
+                          children: [
+                            CircleAvatar(
+                              radius: 20,
+                              backgroundColor: entry.color.withValues(
+                                alpha: .14,
                               ),
-                            )
-                            : null,
-                  ),
-                ),
-                const SizedBox(width: 13),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(6),
-                              onTap: entry.username.isEmpty ? null : _openUser,
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 2,
-                                ),
-                                child: Text(
-                                  entry.user,
-                                  style: Theme.of(
-                                    context,
-                                  ).textTheme.titleSmall?.copyWith(
-                                    color: scheme.primary,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
+                              foregroundColor: colors.onSurface,
+                              foregroundImage:
+                                  entry.avatarUrl.isEmpty
+                                      ? null
+                                      : CachedNetworkImageProvider(
+                                        entry.avatarUrl,
+                                        cacheManager: AppImageCache.manager,
+                                        maxWidth: 160,
+                                      ),
+                              child: Text(
+                                entry.user.isEmpty
+                                    ? '?'
+                                    : entry.user.characters.first,
                               ),
                             ),
-                          ),
-                          Text(
-                            [
-                              entry.relativeTime(),
-                              entry.sourceName,
-                            ].where((text) => text.isNotEmpty).join(' · '),
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(color: scheme.onSurfaceVariant),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        entry.action,
-                        style: Theme.of(context).textTheme.bodyMedium,
-                      ),
-                      if (entry.subjectId > 0 ||
-                          entry.imageUrl.isNotEmpty ||
-                          entry.detail.isNotEmpty) ...[
-                        const SizedBox(height: 10),
-                        Material(
-                          color: scheme.surfaceContainerLow,
-                          borderRadius: BorderRadius.circular(12),
-                          clipBehavior: Clip.antiAlias,
-                          child: InkWell(
-                            onTap: entry.subjectId > 0 ? _openSubject : null,
-                            child: Padding(
-                              padding: const EdgeInsets.all(10),
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.center,
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  ClipRRect(
-                                    borderRadius: BorderRadius.circular(8),
-                                    child: SizedBox(
-                                      width: 52,
-                                      height: 70,
-                                      child:
-                                          entry.imageUrl.isEmpty
-                                              ? ColoredBox(
-                                                color:
-                                                    scheme.secondaryContainer,
-                                                child: Icon(
-                                                  Icons.movie_filter_outlined,
-                                                  color:
-                                                      scheme
-                                                          .onSecondaryContainer,
-                                                ),
-                                              )
-                                              : CachedNetworkImage(
-                                                imageUrl: entry.imageUrl,
-                                                cacheManager:
-                                                    AppImageCache.manager,
-                                                memCacheWidth: 156,
-                                                fit: BoxFit.cover,
-                                              ),
-                                    ),
+                                  Text(
+                                    entry.user,
+                                    style: theme.textTheme.titleMedium,
                                   ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          entry.subject,
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                          style:
-                                              Theme.of(
-                                                context,
-                                              ).textTheme.titleSmall,
-                                        ),
-                                        if (entry.detail.isNotEmpty) ...[
-                                          const SizedBox(height: 5),
-                                          BangumiRichText(
-                                            entry.detail,
-                                            maxLines: 3,
-                                            overflow: TextOverflow.ellipsis,
-                                            style:
-                                                Theme.of(
-                                                  context,
-                                                ).textTheme.bodySmall,
-                                            selectable: false,
+                                  if (metadata.isNotEmpty)
+                                    Text(
+                                      metadata,
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(
+                                            color: colors.onSurfaceVariant,
                                           ),
-                                        ],
-                                      ],
                                     ),
-                                  ),
-                                  if (entry.subjectId > 0) ...[
-                                    const SizedBox(width: 8),
-                                    Icon(
-                                      Icons.arrow_forward_ios_rounded,
-                                      size: 16,
-                                      color: scheme.onSurfaceVariant,
-                                    ),
-                                  ],
                                 ],
                               ),
                             ),
-                          ),
-                        ),
-                      ] else if (entry.subject.isNotEmpty) ...[
-                        const SizedBox(height: 7),
-                        BangumiRichText(entry.subject, selectable: false),
-                      ],
-                      if (_reactions.isNotEmpty) ...[
-                        const SizedBox(height: 9),
-                        ReactionSummary(reactions: _reactions),
-                      ],
-                      const SizedBox(height: 7),
-                      Row(
-                        children: [
-                          const Spacer(),
-                          if (entry.replies > 0) ...[
-                            const Icon(
-                              Icons.chat_bubble_outline_rounded,
-                              size: 15,
-                            ),
-                            const SizedBox(width: 4),
-                            Text('${entry.replies}'),
-                            const SizedBox(width: 6),
                           ],
-                          IconButton(
-                            tooltip: _selectedValue == null ? '贴贴' : '更换表情',
-                            visualDensity: VisualDensity.compact,
-                            onPressed: _busy ? null : _react,
-                            icon:
-                                _selectedValue == null
-                                    ? const Icon(
-                                      Icons.add_reaction_outlined,
-                                      size: 19,
-                                    )
-                                    : BangumiReactionImage(
-                                      value: _selectedValue!,
-                                      size: 19,
-                                    ),
-                          ),
-                        ],
+                        ),
                       ),
+                    ),
+                    IconButton(
+                      tooltip: _selectedValue == null ? '贴贴' : '更换表情',
+                      onPressed: _busy ? null : _react,
+                      color: colors.onSurfaceVariant,
+                      icon:
+                          _selectedValue == null
+                              ? const Icon(
+                                Icons.add_reaction_outlined,
+                                size: 20,
+                              )
+                              : BangumiReactionImage(
+                                value: _selectedValue!,
+                                size: 20,
+                              ),
+                    ),
+                  ],
+                ),
+                if (hasSubject) ...[
+                  const SizedBox(height: 12),
+                  _TimelineSubject(
+                    entry: entry,
+                    onTap: entry.subjectId > 0 ? _openSubject : null,
+                  ),
+                ] else if (entry.subject.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  BangumiRichText(entry.subject, selectable: false),
+                ],
+                if (_reactions.isNotEmpty || entry.replies > 0) ...[
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(child: ReactionSummary(reactions: _reactions)),
+                      if (entry.replies > 0) ...[
+                        Icon(
+                          Icons.chat_bubble_outline_rounded,
+                          size: 15,
+                          color: colors.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          '${entry.replies}',
+                          style: theme.textTheme.labelMedium,
+                        ),
+                      ],
                     ],
                   ),
-                ),
+                ],
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TimelineSubject extends StatelessWidget {
+  const _TimelineSubject({required this.entry, required this.onTap});
+  final TimelineEntry entry;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final fallback = ColoredBox(
+      color: colors.primaryContainer,
+      child: Icon(
+        Icons.bookmarks_outlined,
+        size: 23,
+        color: colors.onPrimaryContainer,
+      ),
+    );
+    return Material(
+      color: colors.surfaceContainerHigh,
+      borderRadius: BorderRadius.circular(12),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(7),
+                child: SizedBox(
+                  width: 50,
+                  height: 66,
+                  child:
+                      entry.imageUrl.isEmpty
+                          ? fallback
+                          : CachedNetworkImage(
+                            imageUrl: entry.imageUrl,
+                            cacheManager: AppImageCache.manager,
+                            memCacheWidth: 160,
+                            fit: BoxFit.cover,
+                            errorWidget: (_, __, ___) => fallback,
+                          ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      entry.subject,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    if (entry.detail.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      BangumiRichText(
+                        entry.detail,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                        selectable: false,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              if (onTap != null)
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 18,
+                  color: colors.onSurfaceVariant,
+                ),
+            ],
           ),
         ),
       ),

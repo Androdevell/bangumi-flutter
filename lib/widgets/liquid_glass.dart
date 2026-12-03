@@ -30,12 +30,15 @@ class LiquidGlassSurface extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final dark = scheme.brightness == Brightness.dark;
+    final white = AppVisualStyle.usesPureWhite(context);
     final contrast = MediaQuery.maybeOf(context)?.highContrast ?? false;
     final shape = BorderRadius.circular(radius);
     Widget surface = Material(
       color:
           contrast
               ? scheme.surfaceContainerLowest
+              : white
+              ? Colors.white.withValues(alpha: blur ? .80 : .94)
               : (subdued && !dark
                       ? Color.alphaBlend(
                         const Color(0x1540383E),
@@ -49,7 +52,7 @@ class LiquidGlassSurface extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: shape,
           gradient:
-              contrast || subdued
+              contrast || subdued || white
                   ? null
                   : LinearGradient(
                     begin: Alignment.topLeft,
@@ -78,7 +81,14 @@ class LiquidGlassSurface extends StatelessWidget {
             blur && !contrast
                 ? [
                   BoxShadow(
-                    color: scheme.shadow.withValues(alpha: dark ? .12 : .045),
+                    color: scheme.shadow.withValues(
+                      alpha:
+                          dark
+                              ? .12
+                              : white
+                              ? .025
+                              : .045,
+                    ),
                     blurRadius: 12,
                     offset: const Offset(0, 4),
                   ),
@@ -95,7 +105,7 @@ class LiquidGlassSurface extends StatelessWidget {
               color:
                   contrast
                       ? scheme.outline
-                      : subdued
+                      : subdued || white
                       ? scheme.outlineVariant.withValues(alpha: .55)
                       : Color.lerp(
                         Colors.white,
