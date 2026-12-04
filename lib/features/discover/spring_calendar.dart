@@ -60,6 +60,45 @@ class _SpringLandscape extends StatelessWidget {
   }
 }
 
+class _DiscoverBrand extends StatelessWidget {
+  const _DiscoverBrand({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Row(
+      key: const ValueKey('discover-brand'),
+      children: [
+        Container(
+          width: 30,
+          height: 30,
+          decoration: BoxDecoration(
+            color: Color.alphaBlend(
+              colors.primary.withValues(alpha: .09),
+              colors.surface,
+            ),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Icon(Icons.live_tv_rounded, size: 19, color: colors.primary),
+        ),
+        const SizedBox(width: 8),
+        Flexible(
+          child: Text(
+            label,
+            style: theme.textTheme.titleSmall?.copyWith(
+              color: colors.onSurfaceVariant,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class SpringCalendarHeader extends StatelessWidget {
   const SpringCalendarHeader({
     super.key,
@@ -103,35 +142,8 @@ class SpringCalendarHeader extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(9),
-                        child: Image.asset(
-                          'assets/branding/app_icon_source.png',
-                          width: 34,
-                          height: 34,
-                          fit: BoxFit.cover,
-                        ),
-                      ),
-                      const SizedBox(width: 9),
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              s.t('bangumiBrand'),
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            Text(
-                              'B A N G U M I',
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                fontSize: 8,
-                                letterSpacing: 1.1,
-                              ),
-                            ),
-                          ],
-                        ),
+                        child: _DiscoverBrand(label: s.t('bangumiBrand')),
                       ),
                       const NotificationButton(),
                       PopupMenuButton<String>(
@@ -157,11 +169,10 @@ class SpringCalendarHeader extends StatelessWidget {
                   ),
                   Text(
                     s.t('discover'),
-                    style: theme.textTheme.displayMedium?.copyWith(
-                      fontSize: 36,
+                    style: theme.textTheme.headlineLarge?.copyWith(
+                      fontSize: 34,
                       height: 1.15,
-                      letterSpacing: -.6,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                   const SizedBox(height: 9),

@@ -50,9 +50,9 @@ Future<void> main(List<String> args) async {
   await capture('discover-scrolled');
 
   const tabs = [
+    (4, 'profile', 'profile-scroll'),
     (1, 'timeline', 'timeline-scroll'),
     (3, 'rakuen', 'rakuen-scroll'),
-    (4, 'profile', 'profile-scroll'),
     (2, 'browse', 'browse-scroll'),
   ];
   for (final (index, name, pageKey) in tabs) {
@@ -125,6 +125,7 @@ Future<void> main(List<String> args) async {
             (tab.widget as Semantics).properties.selected == true &&
             Theme.of(tab).scaffoldBackgroundColor == Colors.white;
       });
+      ScaffoldMessenger.of(_find(discoverKey)!).removeCurrentSnackBar();
       final list = _scrollable('discover-scroll');
       list?.jumpTo(0);
       await capture('discover-white');

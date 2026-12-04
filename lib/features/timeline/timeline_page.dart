@@ -93,6 +93,7 @@ class _TimelinePageState extends State<TimelinePage> {
                 children: [
                   PageHeader(
                     title: AppStrings.timeline,
+                    glassActions: !IosGlassSurface.isIos(context),
                     subtitle: '收藏、进度、吐槽与社区动态',
                     actions: [
                       IconButton(
@@ -175,7 +176,21 @@ class _TimelineFilters extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ios = IosGlassSurface.isIos(context);
+    final colors = Theme.of(context).colorScheme;
     final control = SegmentedButton<int>(
+      key: const ValueKey('timeline-filters'),
+      style:
+          ios
+              ? SegmentedButton.styleFrom(
+                foregroundColor: colors.onSurfaceVariant,
+                selectedForegroundColor: colors.primary,
+                backgroundColor: Colors.transparent,
+                selectedBackgroundColor: colors.primary.withValues(alpha: .09),
+                side: BorderSide.none,
+                minimumSize: const Size(44, 44),
+              )
+              : null,
       expandedInsets: EdgeInsets.zero,
       segments: [
         const ButtonSegment(value: 0, label: Text('全部')),
@@ -186,6 +201,16 @@ class _TimelineFilters extends StatelessWidget {
       showSelectedIcon: false,
       onSelectionChanged: (values) => onSelect(values.first),
     );
+    if (ios) {
+      return Material(
+        color: Color.alphaBlend(
+          colors.onSurface.withValues(alpha: .045),
+          colors.surface,
+        ),
+        shape: const StadiumBorder(),
+        child: Padding(padding: const EdgeInsets.all(3), child: control),
+      );
+    }
     if (!AppVisualStyle.glass(context)) return control;
     return IosGlassSurface(
       radius: 24,

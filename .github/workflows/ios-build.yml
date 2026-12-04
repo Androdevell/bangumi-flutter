@@ -175,7 +175,7 @@ jobs:
           support="$data/Library/Application Support"
           video=''
           trap 'if [ -n "$video" ]; then kill -INT "$video" 2>/dev/null || true; fi' EXIT
-          for frame in discover discover-scrolled timeline rakuen profile theme-settings theme-white-preview discover-white browse search-results live-subject subject chapters comment-entry comment-editor comment-closed comment-dark; do
+          for frame in discover discover-scrolled profile theme-settings theme-white-preview discover-white timeline rakuen browse search-results live-subject subject chapters comment-entry comment-editor comment-closed comment-dark; do
             if [ "$frame" = comment-dark ]; then xcrun simctl ui "$IOS_SIMULATOR" appearance dark; fi
             for attempt in {1..150}; do
               if [ "$(cat "$support/ios-glass-ready" 2>/dev/null || true)" = "$frame" ]; then break; fi

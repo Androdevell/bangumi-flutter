@@ -35,11 +35,13 @@ class PageHeader extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.actions = const [],
+    this.glassActions = true,
   });
 
   final String title;
   final String? subtitle;
   final List<Widget> actions;
+  final bool glassActions;
 
   @override
   Widget build(BuildContext context) {
@@ -58,7 +60,7 @@ class PageHeader extends StatelessWidget {
             ],
           ),
         ),
-        if (actions.isNotEmpty && AppVisualStyle.glass(context))
+        if (glassActions && actions.isNotEmpty && AppVisualStyle.glass(context))
           IosGlassSurface(
             radius: 24,
             child: Row(mainAxisSize: MainAxisSize.min, children: actions),

@@ -73,6 +73,67 @@ void main() {
   );
 
   testWidgets(
+    'iOS feed filters use muted fills and still change the active filter',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        BangumiApp(
+          repository: _FakeRepository(),
+          initialTheme: const ComposeThemePreferences(
+            style: InterfaceStyle.liquidGlass,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('discover-brand')), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('ios-tab-1')));
+      await tester.pumpAndSettle();
+      final timeline = find.byKey(const ValueKey('timeline-filters'));
+      expect(
+        find.ancestor(of: timeline, matching: find.byType(IosGlassSurface)),
+        findsNothing,
+      );
+      final segment = tester.widget<SegmentedButton<int>>(timeline);
+      expect(
+        segment.style!.backgroundColor!.resolve({WidgetState.selected})!.a,
+        lessThan(.15),
+      );
+      await tester.tap(find.text('吐槽'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<SegmentedButton<int>>(timeline).selected, {2});
+
+      await tester.tap(find.byKey(const ValueKey('ios-tab-3')));
+      await tester.pumpAndSettle();
+      final categories = find.byKey(const ValueKey('rakuen-filters'));
+      expect(
+        find.descendant(of: categories, matching: find.byType(IosGlassSurface)),
+        findsNothing,
+      );
+      final group = find.widgetWithText(ChoiceChip, '小组');
+      await tester.tap(group);
+      await tester.pumpAndSettle();
+      expect(tester.widget<ChoiceChip>(group).selected, isTrue);
+      expect(
+        tester.widget<ChoiceChip>(group).color!.resolve({
+          WidgetState.selected,
+        })!.a,
+        lessThan(.15),
+      );
+      expect(
+        tester
+            .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, '我的小组'))
+            .onSelected,
+        isNull,
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+    variant: const TargetPlatformVariant({TargetPlatform.iOS}),
+  );
+
+  testWidgets(
     'iOS browse uses an opaque search button that opens the scoped search',
     (tester) async {
       await tester.pumpWidget(

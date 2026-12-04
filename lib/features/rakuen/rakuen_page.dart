@@ -189,6 +189,8 @@ class _RakuenPageState extends State<RakuenPage> {
     final repo = widget.repository;
     if (repo is! GroupFeature) return _discussions(context);
     final strings = AppLocalizations.of(context);
+    final ios = IosGlassSurface.isIos(context);
+    final colors = Theme.of(context).colorScheme;
     return DefaultTabController(
       length: 2,
       child: SafeArea(
@@ -196,13 +198,24 @@ class _RakuenPageState extends State<RakuenPage> {
         child: Column(
           children: [
             TabBar(
+              indicator:
+                  ios
+                      ? UnderlineTabIndicator(
+                        borderSide: BorderSide(
+                          width: 2,
+                          color: colors.primary.withValues(alpha: .75),
+                        ),
+                      )
+                      : null,
+              labelColor: ios ? colors.primary : null,
+              unselectedLabelColor: ios ? colors.onSurfaceVariant : null,
               tabs: [
                 Tab(
-                  icon: const Icon(Icons.forum_outlined),
+                  icon: ios ? null : const Icon(Icons.forum_outlined),
                   text: strings.t('discussions'),
                 ),
                 Tab(
-                  icon: const Icon(Icons.groups_outlined),
+                  icon: ios ? null : const Icon(Icons.groups_outlined),
                   text: strings.t('groupDirectory'),
                 ),
               ],
@@ -224,7 +237,64 @@ class _RakuenPageState extends State<RakuenPage> {
     );
   }
 
+  Widget _categoryFilters(BuildContext context, {required bool ios}) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return GlassFilterStrip(
+      key: const ValueKey('rakuen-filters'),
+      glass: !ios,
+      child: Row(
+        children: [
+          for (var index = 0; index < _categories.length; index++)
+            Padding(
+              padding: EdgeInsets.only(right: ios ? 4 : 8),
+              child: ChoiceChip(
+                avatar: ios ? null : Icon(_categories[index].$3, size: 17),
+                label: Text(_categories[index].$1),
+                selected: _category == index,
+                showCheckmark: ios ? false : null,
+                color:
+                    ios
+                        ? WidgetStateProperty.resolveWith((states) {
+                          if (states.contains(WidgetState.selected)) {
+                            return colors.primary.withValues(alpha: .09);
+                          }
+                          return Colors.transparent;
+                        })
+                        : null,
+                side:
+                    ios && !MediaQuery.highContrastOf(context)
+                        ? BorderSide.none
+                        : null,
+                labelStyle:
+                    ios
+                        ? theme.textTheme.labelLarge?.copyWith(
+                          color: switch (_categories[index].$2) {
+                            'my_group' when !widget.repository.isLoggedIn =>
+                              colors.onSurface.withValues(alpha: .38),
+                            _ when _category == index => colors.primary,
+                            _ => colors.onSurfaceVariant,
+                          },
+                          fontWeight:
+                              _category == index
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                        )
+                        : null,
+                onSelected:
+                    _categories[index].$2 == 'my_group' &&
+                            !widget.repository.isLoggedIn
+                        ? null
+                        : (_) => _select(index),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   Widget _discussions(BuildContext context) {
+    final ios = IosGlassSurface.isIos(context);
     final bottomInset = IosFloatingTabBody.bottomInsetOf(context);
     return SafeArea(
       bottom: bottomInset == 0,
@@ -243,36 +313,25 @@ class _RakuenPageState extends State<RakuenPage> {
                 children: [
                   PageHeader(
                     title: AppStrings.rakuen,
+                    glassActions: !ios,
                     subtitle: '全站实时讨论与章节动态',
                     actions: [
-                      IconButton.filledTonal(
-                        tooltip: '刷新',
-                        onPressed: _reload,
-                        icon: const Icon(Icons.refresh_rounded),
-                      ),
+                      if (ios)
+                        IconButton(
+                          tooltip: '刷新',
+                          onPressed: _reload,
+                          icon: const Icon(Icons.refresh_rounded),
+                        )
+                      else
+                        IconButton.filledTonal(
+                          tooltip: '刷新',
+                          onPressed: _reload,
+                          icon: const Icon(Icons.refresh_rounded),
+                        ),
                     ],
                   ),
                   const SizedBox(height: 18),
-                  GlassFilterStrip(
-                    child: Row(
-                      children: [
-                        for (var index = 0; index < _categories.length; index++)
-                          Padding(
-                            padding: const EdgeInsets.only(right: 8),
-                            child: ChoiceChip(
-                              avatar: Icon(_categories[index].$3, size: 17),
-                              label: Text(_categories[index].$1),
-                              selected: _category == index,
-                              onSelected:
-                                  _categories[index].$2 == 'my_group' &&
-                                          !widget.repository.isLoggedIn
-                                      ? null
-                                      : (_) => _select(index),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
+                  _categoryFilters(context, ios: ios),
                   const SizedBox(height: 14),
                   if (snapshot.connectionState != ConnectionState.done &&
                       topics.isEmpty)

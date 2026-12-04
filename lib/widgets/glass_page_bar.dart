@@ -114,8 +114,9 @@ class GlassPageBar extends StatelessWidget implements PreferredSizeWidget {
 
 /// 筛选项共享一个材质层，横向滚动时保持固定边界。
 class GlassFilterStrip extends StatelessWidget {
-  const GlassFilterStrip({super.key, required this.child});
+  const GlassFilterStrip({super.key, required this.child, this.glass = true});
   final Widget child;
+  final bool glass;
 
   @override
   Widget build(BuildContext context) {
@@ -123,7 +124,7 @@ class GlassFilterStrip extends StatelessWidget {
       scrollDirection: Axis.horizontal,
       child: child,
     );
-    return AppVisualStyle.glass(context)
+    return glass && AppVisualStyle.glass(context)
         ? IosGlassSurface(
           radius: 24,
           child: Padding(
