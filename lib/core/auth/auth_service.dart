@@ -236,7 +236,7 @@ class AuthService extends ChangeNotifier {
   }
 
   Future<void> _completeLogin(AuthUser parsedUser, int generation) async {
-    final token = await _authorize(parsedUser.formHash, generation);
+    final token = await _authorize(generation);
     if (generation != _sessionGeneration) {
       throw const AuthException('登录已取消，请重新登录');
     }
@@ -305,7 +305,16 @@ class AuthService extends ChangeNotifier {
         rethrow;
       }
       try {
-        final refreshed = await _authorize(currentUser.formHash, generation);
+        final client = _client;
+        if (currentUser.formHash.isEmpty &&
+            !(client is CookieSessionClient &&
+                client.hasWebAuthentication(_webUri('oauth/authorize')))) {
+          throw const AuthException(
+            'oauthWebSessionExpired',
+            credentialsRejected: true,
+          );
+        }
+        final refreshed = await _authorize(generation);
         if (generation != _sessionGeneration) return false;
         _token = refreshed;
         await _persistCredentials(generation);
@@ -320,10 +329,7 @@ class AuthService extends ChangeNotifier {
     }
   }
 
-  Future<AuthToken> _authorize(String formHash, int generation) async {
-    if (formHash.isEmpty) {
-      throw const AuthException('登录成功，但未找到授权参数', credentialsRejected: true);
-    }
+  Future<AuthToken> _authorize(int generation) async {
     final random = Random.secure();
     final state = base64UrlEncode(
       List.generate(32, (_) => random.nextInt(256)),
@@ -336,33 +342,109 @@ class AuthService extends ChangeNotifier {
         'state': state,
       },
     );
-    final response = await _request(
-      'POST',
+    var response = await _request(
+      'GET',
       authorizeUri,
-      fields: {
-        'formhash': formHash,
-        'client_id': _appId,
-        'submit': '授权',
-        'state': state,
-      },
       followRedirects: false,
       sessionGeneration: generation,
     );
-    final location = response.headers[HttpHeaders.locationHeader];
-    final code = _authorizationCode(location, state);
-    if (code.isEmpty) {
+    if (response.statusCode == 200) {
       final document = html.parse(_responseText(response));
-      final message =
-          document.querySelector('#colunmNotice .text')?.text.trim();
-      throw AuthException(
-        message?.isNotEmpty == true ? message! : 'Bangumi OAuth 授权失败',
-        credentialsRejected: response.statusCode < 500,
+      final fields = _oauthFormFields(document, authorizeUri);
+      if (fields == null) {
+        throw _oauthAuthorizationError(response, document);
+      }
+      response = await _request(
+        'POST',
+        authorizeUri,
+        headers: {HttpHeaders.refererHeader: authorizeUri.toString()},
+        fields: {
+          'redirect_uri': '',
+          ...fields,
+          'client_id': _appId,
+          'submit': '授权',
+          'state': state,
+        },
+        followRedirects: false,
+        sessionGeneration: generation,
+      );
+    }
+    final status = response.statusCode;
+    final code =
+        status >= 300 && status < 400
+            ? _authorizationCode(
+              response.headers[HttpHeaders.locationHeader],
+              state,
+            )
+            : '';
+    if (code.isEmpty) {
+      throw _oauthAuthorizationError(
+        response,
+        html.parse(_responseText(response)),
       );
     }
     return _requestToken({
       'grant_type': 'authorization_code',
       'code': code,
     }, generation);
+  }
+
+  Map<String, String>? _oauthFormFields(Document document, Uri authorizeUri) {
+    if (document.querySelector('#loginForm') != null) return null;
+    for (final form in document.querySelectorAll('form')) {
+      if (form.attributes['method']?.toLowerCase() != 'post') continue;
+      final action = Uri.tryParse(form.attributes['action'] ?? '');
+      if (action == null) continue;
+      final target = authorizeUri.resolveUri(action);
+      if (target.scheme != authorizeUri.scheme ||
+          target.host != authorizeUri.host ||
+          target.port != authorizeUri.port ||
+          target.path != authorizeUri.path ||
+          target.userInfo.isNotEmpty) {
+        continue;
+      }
+      final hashes = form.querySelectorAll('input[name="formhash"]');
+      if (hashes.length != 1) continue;
+      final hash = hashes.single.attributes['value']?.trim() ?? '';
+      if (hash.isEmpty) continue;
+      final fields = <String, String>{
+        for (final input in form.querySelectorAll('input[type="hidden"][name]'))
+          if (!input.attributes.containsKey('disabled'))
+            input.attributes['name']!: input.attributes['value'] ?? '',
+        'formhash': hash,
+      };
+      final redirect = fields['redirect_uri'];
+      if (redirect != null && redirect.isNotEmpty && redirect != _callback) {
+        throw const AuthException('oauthCallbackInvalid');
+      }
+      return fields;
+    }
+    return null;
+  }
+
+  AuthException _oauthAuthorizationError(
+    http.Response response,
+    Document document,
+  ) {
+    final location = response.headers[HttpHeaders.locationHeader];
+    final target = location == null ? null : Uri.tryParse(location);
+    if (response.statusCode == 401 ||
+        target?.path == '/login' ||
+        document.querySelector('#loginForm') != null) {
+      return const AuthException(
+        'oauthWebSessionExpired',
+        credentialsRejected: true,
+      );
+    }
+    final message = document.querySelector('#colunmNotice .text')?.text.trim();
+    if (message != null && message.isNotEmpty) return AuthException(message);
+    if (response.statusCode == 200) {
+      return const AuthException('oauthAuthorizationFormMissing');
+    }
+    if (response.statusCode >= 300 && response.statusCode < 400) {
+      return const AuthException('oauthCallbackInvalid');
+    }
+    return AuthException('Bangumi OAuth 授权失败（HTTP ${response.statusCode}）');
   }
 
   Future<AuthToken> _requestToken(
@@ -372,6 +454,7 @@ class AuthService extends ChangeNotifier {
     final response = await _request(
       'POST',
       _webUri('oauth/access_token'),
+      followRedirects: false,
       sessionGeneration: generation,
       fields: {
         ...grant,

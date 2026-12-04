@@ -115,7 +115,7 @@ class _LoginPageState extends State<LoginPage> {
       });
     } on Object catch (error) {
       if (!mounted) return;
-      setState(() => _error = '$error');
+      setState(() => _error ??= '$error');
     } finally {
       if (mounted) {
         setState(() {
@@ -161,7 +161,7 @@ class _LoginPageState extends State<LoginPage> {
     if (_challenge == null && _error != null) {
       return NetworkErrorView(
         key: const ValueKey('error'),
-        error: AuthException(_error!),
+        error: AuthException(AppLocalizations.of(context).t(_error!)),
         onRetry: _prepare,
       );
     }

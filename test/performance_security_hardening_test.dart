@@ -318,6 +318,8 @@ void main() {
     'state',
     'missing-state',
     'duplicate-code',
+    'foreign-form-action',
+    'wrong-form-redirect',
   ]) {
     test('OAuth rejects $invalid before exchanging a code', () async {
       final vault = MemorySecureVault();
@@ -334,8 +336,25 @@ void main() {
         }
         if (request.url.path == '/oauth/authorize') {
           final state = request.url.queryParameters['state']!;
-          states.add(state);
-          expect(state.length, greaterThanOrEqualTo(43));
+          if (request.method == 'GET') {
+            states.add(state);
+            expect(state.length, greaterThanOrEqualTo(43));
+            final action =
+                invalid == 'foreign-form-action'
+                    ? 'https://evil.test/oauth/authorize'
+                    : '/oauth/authorize';
+            return http.Response(
+              '<form method="post" action="$action">'
+              '<input type="hidden" name="formhash" value="authorization-form">'
+              '${invalid == 'wrong-form-redirect' ? '<input type="hidden" name="redirect_uri" value="https://evil.test/callback">' : ''}'
+              '</form>',
+              200,
+            );
+          }
+          expect(
+            invalid,
+            isNot(anyOf('foreign-form-action', 'wrong-form-redirect')),
+          );
           expect(request.bodyFields['state'], state);
           var uri = Uri.parse('http://localhost/callback').replace(
             queryParameters: {

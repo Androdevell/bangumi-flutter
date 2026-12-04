@@ -39,6 +39,8 @@ const settingsStrings = <String, Map<String, String>>{
     'networkSystem': '跟随系统代理',
     'networkDirect': '直接连接（不使用代理）',
     'networkRestart': '下次启动生效；不会更改系统网络设置',
+    'oauthWebSessionExpired': 'Bangumi 网页会话已失效，请重新输入账号和验证码。',
+    'oauthAuthorizationFormMissing': 'Bangumi 授权页未返回有效表单，请稍后重试。',
     'oauthCallbackInvalid': '授权回调验证失败，请重试',
     'showMoreReplies': '展开更多回复',
     'replyLimited': '部分内容过长或嵌套过深，请在官网查看完整内容',
@@ -145,6 +147,10 @@ const settingsStrings = <String, Map<String, String>>{
     'networkSystem': 'System proxy',
     'networkDirect': 'Direct (no proxy)',
     'networkRestart': 'Applies next launch; system settings stay unchanged',
+    'oauthWebSessionExpired':
+        'Your Bangumi web session expired. Sign in again with a new CAPTCHA.',
+    'oauthAuthorizationFormMissing':
+        'Bangumi did not return a valid authorization form. Try again later.',
     'oauthCallbackInvalid':
         'Authorization callback could not be verified. Please retry.',
     'showMoreReplies': 'Show more replies',
@@ -256,6 +262,9 @@ const settingsStrings = <String, Map<String, String>>{
     'networkSystem': 'システムプロキシ',
     'networkDirect': '直接接続（プロキシなし）',
     'networkRestart': '次回起動時に適用。システム設定は変更しません',
+    'oauthWebSessionExpired': 'Bangumi のウェブセッションが期限切れです。認証画像を更新して再ログインしてください。',
+    'oauthAuthorizationFormMissing':
+        'Bangumi が有効な認証フォームを返しませんでした。しばらくしてから再試行してください。',
     'oauthCallbackInvalid': '認証のコールバックを確認できませんでした。もう一度お試しください。',
     'showMoreReplies': '返信をさらに表示',
     'replyLimited': '長さまたは階層を制限しました。全文は公式サイトで確認してください。',

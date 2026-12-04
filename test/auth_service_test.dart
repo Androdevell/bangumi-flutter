@@ -60,6 +60,30 @@ void main() {
           expect(request.followRedirects, isFalse);
           expect(request.headers['cookie'], contains('chii_auth=signed-in'));
           expect(request.url.queryParameters['client_id'], isNotEmpty);
+          if (request.method == 'GET') {
+            return http.Response(
+              '<form method="post" action="/oauth/authorize">'
+              '<input type="hidden" name="formhash" value="authorize-token">'
+              '<input type="hidden" name="redirect_uri" value="">'
+              '<input type="hidden" name="state" value="stale-state">'
+              '</form>',
+              200,
+              headers: {
+                'set-cookie': 'oauth_session=challenge; Path=/oauth; Secure',
+              },
+            );
+          }
+          expect(request.method, 'POST');
+          expect(
+            request.headers['cookie'],
+            contains('oauth_session=challenge'),
+          );
+          expect(request.bodyFields['formhash'], 'authorize-token');
+          expect(request.bodyFields['redirect_uri'], '');
+          expect(
+            request.bodyFields['state'],
+            request.url.queryParameters['state'],
+          );
           expect(request.bodyFields['client_id'], isNotEmpty);
           return http.Response(
             '',
