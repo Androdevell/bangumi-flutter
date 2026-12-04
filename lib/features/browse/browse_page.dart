@@ -338,7 +338,43 @@ class _BrowseSearch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    if (IosGlassSurface.isIos(context)) {
+      return TextButton(
+        key: const ValueKey('browse-search'),
+        onPressed: onTap,
+        style: TextButton.styleFrom(
+          backgroundColor: Color.alphaBlend(
+            colors.onSurface.withValues(alpha: .045),
+            colors.surface,
+          ),
+          foregroundColor: colors.onSurfaceVariant,
+          shape: const StadiumBorder(),
+          minimumSize: const Size(0, 48),
+          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
+          side:
+              MediaQuery.highContrastOf(context)
+                  ? BorderSide(color: colors.outline)
+                  : null,
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.search_rounded, size: 23),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                AppStrings.searchHint,
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     final glass = AppVisualStyle.glass(context);
     final border = OutlineInputBorder(
       borderRadius: BorderRadius.circular(24),

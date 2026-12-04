@@ -10,9 +10,7 @@ import 'package:bangumi_flutter/main.dart' as app;
 import 'package:flutter/gestures.dart';
 import 'package:bangumi_flutter/widgets/subject_card.dart';
 import 'package:flutter/material.dart';
-import 'package:bangumi_flutter/app/app_links.dart';
 import 'package:bangumi_flutter/app/visual_style.dart';
-import 'package:bangumi_flutter/features/search/subject_search_page.dart';
 import 'package:bangumi_flutter/features/profile/theme_settings_page.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -67,7 +65,7 @@ Future<void> main(List<String> args) async {
           _scrollable(pageKey) != null,
     );
     if (name == 'browse') {
-      final browse = await _waitFor(() async {
+      await _waitFor(() async {
         final list = _scrollable(pageKey);
         return list != null &&
                 list.hasContentDimensions &&
@@ -75,11 +73,6 @@ Future<void> main(List<String> args) async {
             ? list
             : null;
       }, whileWaiting: (list) => list == null);
-      await browse!.animateTo(
-        260,
-        duration: const Duration(milliseconds: 450),
-        curve: Curves.easeInOut,
-      );
     }
     await capture(name);
     if (name == 'profile') {
@@ -137,9 +130,9 @@ Future<void> main(List<String> args) async {
       await capture('discover-white');
     }
   }
-  final searchContext = _find(const ValueKey('ios-tab-2'))!;
-  final repository = AppLinkScope.of(searchContext)!;
-  unawaited(showSubjectSearch(context: searchContext, repository: repository));
+  const browseSearch = ValueKey('browse-search');
+  await _waitFor(() async => _find(browseSearch) != null);
+  await _tap(browseSearch, pointer: 33);
   final inputField = await _waitFor(() async {
     final root = _find(const ValueKey('search-query'));
     if (root == null) return null;
@@ -171,6 +164,11 @@ Future<void> main(List<String> args) async {
   await Navigator.of(inputField).maybePop();
   await _waitFor(() async => _find(const ValueKey('search-query')) == null);
 
+  await _scrollable('browse-scroll')!.animateTo(
+    260,
+    duration: const Duration(milliseconds: 450),
+    curve: Curves.easeInOut,
+  );
   final context = _find(const ValueKey('ios-tab-2'))!;
   final card = _findWhere((element) {
     final widget = element.widget;

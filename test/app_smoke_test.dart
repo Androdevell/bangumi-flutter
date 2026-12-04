@@ -1,3 +1,8 @@
+import 'package:bangumi_flutter/core/localization/app_localizations.dart';
+import 'package:bangumi_flutter/app/app_theme.dart';
+import 'package:bangumi_flutter/core/settings/theme_preferences.dart';
+import 'package:bangumi_flutter/features/search/subject_search_page.dart';
+import 'package:bangumi_flutter/widgets/ios_navigation_glass.dart';
 import 'package:bangumi_flutter/app/bangumi_app.dart';
 import 'package:bangumi_flutter/core/models.dart';
 import 'package:bangumi_flutter/core/community_models.dart';
@@ -62,6 +67,50 @@ void main() {
             .crossAxisCount,
         1,
       );
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+    variant: const TargetPlatformVariant({TargetPlatform.iOS}),
+  );
+
+  testWidgets(
+    'iOS browse uses an opaque search button that opens the scoped search',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(
+            style: InterfaceStyle.liquidGlass,
+            pureWhite: true,
+          ),
+          localizationsDelegates: const [AppLocalizations.delegate],
+          home: Scaffold(body: BrowsePage(repository: _FakeRepository())),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final search = find.byKey(const ValueKey('browse-search'));
+      final button = tester.widget<TextButton>(search);
+      final background = button.style!.backgroundColor!.resolve({});
+      expect(background?.a, 1);
+      expect(background, isNot(Colors.white));
+      expect(
+        find.ancestor(of: search, matching: find.byType(IosGlassSurface)),
+        findsNothing,
+      );
+      expect(find.byType(EditableText), findsNothing);
+
+      await tester.tap(find.text('书籍'));
+      await tester.pumpAndSettle();
+      await tester.tap(search);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<SubjectSearchPage>(find.byType(SubjectSearchPage)).type,
+        1,
+      );
+      expect(find.byKey(const ValueKey('search-query')), findsOneWidget);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(search, findsOneWidget);
+      expect(find.byType(EditableText), findsNothing);
       await tester.pumpWidget(const SizedBox.shrink());
     },
     variant: const TargetPlatformVariant({TargetPlatform.iOS}),
