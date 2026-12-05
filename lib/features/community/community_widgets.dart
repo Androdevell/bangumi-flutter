@@ -70,6 +70,7 @@ class CommunityReplyList extends StatelessWidget {
     this.authorUsername = '',
     this.canReact = true,
     this.showEmptySummary = true,
+    this.cardLayout = false,
     this.bottomPadding = 0,
     this.topPadding = 0,
     this.onReply,
@@ -81,6 +82,7 @@ class CommunityReplyList extends StatelessWidget {
   final String authorUsername;
   final bool canReact;
   final bool showEmptySummary;
+  final bool cardLayout;
   final double bottomPadding;
   final double topPadding;
   final void Function(CommunityReply root, CommunityReply reply)? onReply;
@@ -97,7 +99,7 @@ class CommunityReplyList extends StatelessWidget {
       itemCount: leadingItems.length + items.length + 1,
       separatorBuilder:
           (_, index) =>
-              index < leadingItems.length
+              cardLayout || index < leadingItems.length
                   ? const SizedBox.shrink()
                   : const Divider(height: 1),
       itemBuilder: (context, index) {
@@ -107,7 +109,7 @@ class CommunityReplyList extends StatelessWidget {
             ? Column(
               children: [
                 if (header != null) header!,
-                if (items.isNotEmpty || showEmptySummary)
+                if (items.isEmpty ? showEmptySummary : !cardLayout)
                   Padding(
                     padding: const EdgeInsets.all(16),
                     child: Align(
@@ -125,6 +127,7 @@ class CommunityReplyList extends StatelessWidget {
             : _ReplyTile(
               key: ValueKey('reply:${items[slot - 1].id}:$currentUsername'),
               item: items[slot - 1],
+              cardLayout: cardLayout,
               authorUsername: authorUsername,
               canReact: canReact,
               currentUsername: currentUsername,
@@ -148,6 +151,7 @@ class _ReplyTile extends StatefulWidget {
     required this.canReact,
     this.root,
     this.onReply,
+    this.cardLayout = false,
     this.depth = 0,
     this.showChildren = true,
   });
@@ -157,6 +161,7 @@ class _ReplyTile extends StatefulWidget {
   final bool canReact;
   final CommunityReply? root;
   final int depth;
+  final bool cardLayout;
   final bool showChildren;
   final void Function(CommunityReply root, CommunityReply reply)? onReply;
   final String currentUsername;
@@ -240,35 +245,37 @@ class _ReplyTileState extends State<_ReplyTile> {
   Widget build(BuildContext context) {
     final item = widget.item;
     final strings = AppLocalizations.of(context);
-    return Padding(
-      padding: EdgeInsets.symmetric(
-        horizontal: widget.depth == 0 ? 16 : 6,
-        vertical: widget.depth == 0 ? 16 : 8,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (item.isVisible)
-            CommentHeader(
-              user: item.user,
-              date: item.createdAt,
-              currentUsername: widget.currentUsername,
-              onUserTap: widget.onUserTap,
-              authorUsername: widget.authorUsername,
+    final rootCard = widget.cardLayout && widget.depth == 0;
+    final canReply =
+        widget.onReply != null &&
+        item.isVisible &&
+        (widget.root?.isVisible ?? true);
+    final canReact = widget.canReact && item.isVisible;
+    final actions = Row(
+      children: [
+        Expanded(child: ReactionSummary(reactions: _reactions)),
+        if (canReply)
+          IconButton(
+            tooltip: strings.t('reply'),
+            onPressed: () => widget.onReply!(widget.root ?? item, item),
+            icon: const Icon(Icons.reply_rounded, size: 20),
+          ),
+        if (canReact)
+          IconButton(
+            tooltip: strings.t(
+              _selectedValue == null ? 'react' : 'changeReaction',
             ),
-          const SizedBox(height: 12),
-          if (item.isVisible)
-            CommentBody(item.content)
-          else
-            Text(strings.t('commentUnavailable')),
-          if (item.truncated)
-            Text(
-              strings.t('replyLimited'),
-              style: Theme.of(context).textTheme.labelSmall,
-            ),
-          if (widget.showChildren && item.replies.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            NestedReplyPreview(
+            onPressed: widget.currentUsername.isEmpty || _busy ? null : _toggle,
+            icon:
+                _selectedValue == null
+                    ? const Icon(Icons.add_reaction_outlined, size: 20)
+                    : BangumiReactionImage(value: _selectedValue!, size: 21),
+          ),
+      ],
+    );
+    final nested =
+        widget.showChildren && item.replies.isNotEmpty
+            ? NestedReplyPreview(
               items: item.replies,
               onUserTap: widget.onUserTap,
               root: widget.root ?? item,
@@ -277,39 +284,51 @@ class _ReplyTileState extends State<_ReplyTile> {
               onReply: widget.onReply,
               canReact: widget.canReact,
               depth: widget.depth + 1,
+              cardLayout: widget.cardLayout,
+            )
+            : null;
+    final body = Padding(
+      padding: EdgeInsets.symmetric(
+        horizontal: widget.depth == 0 ? 16 : 6,
+        vertical: widget.depth == 0 ? 16 : 8,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (item.isVisible) ...[
+            CommentHeader(
+              user: item.user,
+              date: item.createdAt,
+              currentUsername: widget.currentUsername,
+              onUserTap: widget.onUserTap,
+              authorUsername: widget.authorUsername,
+              compact: widget.cardLayout,
             ),
+            SizedBox(height: widget.cardLayout ? 6 : 12),
+            CommentBody(item.content),
+          ] else
+            Text(strings.t('commentUnavailable')),
+          if (item.truncated)
+            Text(
+              strings.t('replyLimited'),
+              style: Theme.of(context).textTheme.labelSmall,
+            ),
+          if (widget.cardLayout &&
+              (canReply || canReact || _reactions.isNotEmpty))
+            actions,
+          if (nested != null) ...[
+            SizedBox(height: widget.cardLayout ? 8 : 12),
+            nested,
           ],
-          const SizedBox(height: 6),
-          Row(
-            children: [
-              Expanded(child: ReactionSummary(reactions: _reactions)),
-              if (widget.onReply != null &&
-                  item.isVisible &&
-                  (widget.root?.isVisible ?? true))
-                IconButton(
-                  tooltip: strings.t('reply'),
-                  onPressed: () => widget.onReply!(widget.root ?? item, item),
-                  icon: const Icon(Icons.reply_rounded, size: 20),
-                ),
-              if (widget.canReact && item.isVisible)
-                IconButton(
-                  tooltip: strings.t(
-                    _selectedValue == null ? 'react' : 'changeReaction',
-                  ),
-                  onPressed:
-                      widget.currentUsername.isEmpty || _busy ? null : _toggle,
-                  icon:
-                      _selectedValue == null
-                          ? const Icon(Icons.add_reaction_outlined, size: 20)
-                          : BangumiReactionImage(
-                            value: _selectedValue!,
-                            size: 21,
-                          ),
-                ),
-            ],
-          ),
+          if (!widget.cardLayout) ...[const SizedBox(height: 6), actions],
         ],
       ),
+    );
+    if (!rootCard) return body;
+    return Card(
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      clipBehavior: Clip.antiAlias,
+      child: body,
     );
   }
 }
@@ -322,22 +341,26 @@ class CommentHeader extends StatelessWidget {
     required this.currentUsername,
     required this.onUserTap,
     this.authorUsername = '',
+    this.compact = false,
   });
   final CommunityUser user;
   final DateTime? date;
   final String currentUsername, authorUsername;
   final ValueChanged<String> onUserTap;
+  final bool compact;
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context);
     final local = date?.toLocal();
     final material = MaterialLocalizations.of(context);
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         CommunityAvatar(
           user: user,
-          radius: 18,
+          radius: compact ? 16 : 18,
           onTap: user.username.isEmpty ? null : () => onUserTap(user.username),
         ),
         const SizedBox(width: 10),
@@ -354,8 +377,9 @@ class CommentHeader extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Text(
                     user.nickname,
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      color: Theme.of(context).colorScheme.primary,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: compact ? colors.onSurface : colors.primary,
+                      fontWeight: compact ? FontWeight.w700 : null,
                     ),
                   ),
                 ),
@@ -369,7 +393,9 @@ class CommentHeader extends StatelessWidget {
                       message: local.toString(),
                       child: Text(
                         '${material.formatCompactDate(local)} ${material.formatTimeOfDay(TimeOfDay.fromDateTime(local))}',
-                        style: Theme.of(context).textTheme.bodySmall,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: compact ? colors.onSurfaceVariant : null,
+                        ),
                       ),
                     ),
                   if (user.username.isNotEmpty &&
@@ -434,6 +460,7 @@ class NestedReplyPreview extends StatefulWidget {
     this.onLike,
     this.onReply,
     this.canReact = false,
+    this.cardLayout = false,
     this.depth = 1,
   });
   final List<CommunityReply> items;
@@ -442,6 +469,7 @@ class NestedReplyPreview extends StatefulWidget {
   final String currentUsername;
   final bool canReact;
   final int depth;
+  final bool cardLayout;
   final Future<void> Function(CommunityReply, String?)? onLike;
   final void Function(CommunityReply, CommunityReply)? onReply;
   @override
@@ -476,10 +504,14 @@ class _NestedReplyPreviewState extends State<NestedReplyPreview> {
   @override
   Widget build(BuildContext context) {
     final items = _items;
+    final colors = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerLow,
+        color:
+            widget.cardLayout
+                ? colors.surfaceContainerHigh
+                : colors.surfaceContainerLow,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
@@ -497,6 +529,7 @@ class _NestedReplyPreviewState extends State<NestedReplyPreview> {
               canReact: widget.canReact && widget.onLike != null,
               onReply: widget.onReply,
               depth: widget.depth,
+              cardLayout: widget.cardLayout,
               showChildren: widget.depth < 2,
             ),
           if (items.length > 3)

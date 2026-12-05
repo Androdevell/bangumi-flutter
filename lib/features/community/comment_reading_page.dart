@@ -139,11 +139,13 @@ class _CommentReadingPageState<T> extends State<CommentReadingPage<T>> {
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context);
     final topic = widget.target.topic;
+    final episode = topic == null;
     final canPost =
         topic == null || topic.type == 'group' || topic.type == 'subject';
     return Scaffold(
       appBar: GlassPageBar(
         title: Text(widget.title),
+        glassActions: !episode,
         actions: [
           IconButton(
             tooltip: strings.t('refresh'),
@@ -157,6 +159,7 @@ class _CommentReadingPageState<T> extends State<CommentReadingPage<T>> {
           canPost
               ? CommentEntryBar(
                 key: const ValueKey('comment-entry'),
+                subdued: episode,
                 onTap: _editorOpen ? null : _compose,
               )
               : null,
@@ -173,6 +176,7 @@ class _CommentReadingPageState<T> extends State<CommentReadingPage<T>> {
               }
               return const LoadingView();
             }
+            final comments = widget.items(data);
             return Column(
               children: [
                 SizedBox(
@@ -203,17 +207,25 @@ class _CommentReadingPageState<T> extends State<CommentReadingPage<T>> {
                           canPost && CommentEntryBar.floats(context)
                               ? MediaQuery.paddingOf(context).bottom
                               : 0,
+                      cardLayout: episode,
                       items:
                           widget.sortable
-                              ? sortedComments(widget.items(data), _order)
-                              : widget.items(data),
+                              ? sortedComments(comments, _order)
+                              : comments,
                       currentUsername: widget.repository.currentUsername,
                       authorUsername: widget.authorUsername?.call(data) ?? '',
                       header: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           if (widget.header != null) widget.header!(data),
-                          if (widget.sortable)
+                          if (widget.sortable && episode)
+                            _EpisodeCommentToolbar(
+                              count: comments.length,
+                              selected: _order,
+                              onSelected:
+                                  (order) => setState(() => _order = order),
+                            )
+                          else if (widget.sortable)
                             Padding(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 20,
@@ -281,6 +293,84 @@ class _CommentReadingPageState<T> extends State<CommentReadingPage<T>> {
             );
           },
         ),
+      ),
+    );
+  }
+}
+
+class _EpisodeCommentToolbar extends StatelessWidget {
+  const _EpisodeCommentToolbar({
+    required this.count,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final int count;
+  final CommentOrder selected;
+  final ValueChanged<CommentOrder> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final strings = AppLocalizations.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  strings.t('blogComments'),
+                  style: theme.textTheme.titleLarge,
+                ),
+              ),
+              if (count > 0)
+                Flexible(
+                  child: Tooltip(
+                    message: strings.t('loadedCommentSort'),
+                    child: Text(
+                      '${strings.t('loadedComments')} · $count',
+                      textAlign: TextAlign.end,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          if (count > 0)
+            Wrap(
+              spacing: 5,
+              children: [
+                for (final order in CommentOrder.values)
+                  ChoiceChip(
+                    label: Text(strings.t('sort${order.name}')),
+                    selected: selected == order,
+                    showCheckmark: false,
+                    selectedColor: Color.alphaBlend(
+                      colors.primary.withValues(alpha: .09),
+                      colors.surface,
+                    ),
+                    backgroundColor: colors.surface,
+                    side:
+                        MediaQuery.highContrastOf(context)
+                            ? BorderSide(color: colors.outline)
+                            : BorderSide.none,
+                    labelStyle: theme.textTheme.labelLarge?.copyWith(
+                      color:
+                          selected == order
+                              ? colors.primary
+                              : colors.onSurfaceVariant,
+                    ),
+                    onSelected: (_) => onSelected(order),
+                  ),
+              ],
+            ),
+        ],
       ),
     );
   }

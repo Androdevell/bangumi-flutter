@@ -12,12 +12,14 @@ class CommentEntryBar extends StatelessWidget {
     super.key,
     required this.onTap,
     this.label,
+    this.subdued = false,
     this.icon = Icons.edit_outlined,
   });
 
   final VoidCallback? onTap;
   final String? label;
   final IconData icon;
+  final bool subdued;
 
   static bool floats(BuildContext context) =>
       IosGlassSurface.isIos(context) || AppVisualStyle.glass(context);
@@ -26,6 +28,7 @@ class CommentEntryBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final hint = label ?? AppLocalizations.of(context).t('commentHint');
     final floating = floats(context);
+    final colors = Theme.of(context).colorScheme;
     const radius = 28.0;
     final shape = BorderRadius.circular(radius);
     final content = Padding(
@@ -52,8 +55,13 @@ class CommentEntryBar extends StatelessWidget {
                     ? IosGlassSurface(
                       radius: radius,
                       tintOpacity: .22,
+                      subdued: subdued,
                       child: IosGlassTapTarget(
                         borderRadius: shape,
+                        color:
+                            subdued
+                                ? colors.surface.withValues(alpha: .74)
+                                : Colors.transparent,
                         onTap:
                             onTap == null
                                 ? null

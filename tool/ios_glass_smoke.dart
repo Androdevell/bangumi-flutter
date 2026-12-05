@@ -1,6 +1,11 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:bangumi_flutter/app/state/session_scope.dart';
+import 'package:bangumi_flutter/app/theme_controller.dart';
+import 'package:bangumi_flutter/core/paged.dart';
+import 'package:bangumi_flutter/domain/repositories/episode_progress_repository.dart';
+import 'package:bangumi_flutter/domain/repositories/nested_comment_repository.dart';
 import 'package:bangumi_flutter/core/community_models.dart';
 import 'package:bangumi_flutter/data/bangumi_repository.dart';
 import 'package:bangumi_flutter/core/models.dart';
@@ -204,7 +209,7 @@ Future<void> main(List<String> args) async {
   await _waitFor(
     () async => _find(const ValueKey('subject-tab-detail0')) == null,
   );
-  const repo = _CommentPreviewRepository();
+  final repo = _CommentPreviewRepository();
   unawaited(
     Navigator.of(context).push<void>(
       MaterialPageRoute(
@@ -221,10 +226,14 @@ Future<void> main(List<String> args) async {
   await _waitFor(() async => _find(chapters) != null);
   await capture('subject');
   await _tap(chapters, pointer: 17);
-  const discussion = ValueKey('episode-discussion-1');
-  await _waitFor(() async => _find(discussion) != null);
+  const firstEpisode = ValueKey('episode-progress-1');
+  await _waitFor(() async => _find(firstEpisode) != null);
   await capture('chapters');
-  await _tap(discussion, pointer: 18);
+  await _tap(firstEpisode, pointer: 18);
+  const discussion = ValueKey('episode-open-comments');
+  await _waitFor(() async => _find(discussion) != null);
+  await capture('episode-actions');
+  await _tap(discussion, pointer: 19);
   const entry = ValueKey('comment-entry');
   const input = ValueKey('comment-input');
   await _waitFor(() async => _scrollable('comments-scroll') != null);
@@ -239,6 +248,15 @@ Future<void> main(List<String> args) async {
     () async =>
         WidgetsBinding.instance.platformDispatcher.platformBrightness ==
         Brightness.dark,
+  );
+  final appearance = AppThemeScope.maybeOf(_find(entry)!);
+  if (appearance != null) {
+    await appearance.apply(
+      appearance.settings.copyWith(mode: ThemeMode.dark, pureWhite: false),
+    );
+  }
+  await _waitFor(
+    () async => Theme.of(_find(entry)!).brightness == Brightness.dark,
   );
   await capture('comment-dark');
 }
@@ -259,8 +277,51 @@ Future<void> _tap(Key key, {required int pointer}) async {
 }
 
 // 只给模拟器截图提供本地账号状态，不发出评论、登录或其他网络请求。
-class _CommentPreviewRepository implements BangumiRepository {
-  const _CommentPreviewRepository();
+class _CommentPreviewRepository
+    implements
+        BangumiRepository,
+        EpisodeProgressFeature,
+        EpisodeProgressRepository,
+        NestedCommentRepository {
+  @override
+  final ChangeNotifier collectionChanges = ChangeNotifier();
+
+  @override
+  Listenable get sessionChanges => collectionChanges;
+
+  @override
+  EpisodeProgressRepository get episodeProgress => this;
+
+  @override
+  SessionScope get scope =>
+      const SessionScope(username: 'preview', accountId: 1, epoch: 0);
+
+  @override
+  Future<bool> isCollected(int subjectId, {bool fresh = false}) async => true;
+
+  static final _episodes = List.generate(
+    12,
+    (index) => SubjectEpisode.fromJson({
+      'id': index + 1,
+      'sort': index + 1,
+      'name_cn': index == 0 ? '放学后的站台' : '第 ${index + 1} 话',
+      'airdate': index == 0 ? '2026-04-09' : '',
+      'comment': 12,
+      'duration': '24 分钟',
+    }),
+  );
+
+  @override
+  Future<Paged<SubjectEpisode>> load(
+    int subjectId, {
+    int offset = 0,
+    bool fresh = false,
+  }) async => Paged(
+    items: _episodes,
+    offset: offset,
+    limit: 20,
+    total: _episodes.length,
+  );
 
   static const subject = Subject(
     id: 1,
@@ -287,16 +348,7 @@ class _CommentPreviewRepository implements BangumiRepository {
         indexes: const [],
         reviews: const [],
         topics: const [],
-        episodes: List.generate(
-          12,
-          (i) => SubjectEpisode.fromJson({
-            'id': i + 1,
-            'sort': i + 1,
-            'name_cn': i == 0 ? '放学后的站台' : '第 ${i + 1} 话',
-            'comment': 12,
-            'duration': '24 分钟',
-          }),
-        ),
+        episodes: _episodes,
       );
   @override
   Future<List<CommunityReply>> fetchEpisodeComments(int episodeId) async =>
@@ -304,8 +356,22 @@ class _CommentPreviewRepository implements BangumiRepository {
         12,
         (i) => CommunityReply.fromJson({
           'id': i + 1,
-          'user': {'username': 'preview', 'nickname': 'Bangumi'},
-          'content': '这一话的分镜很有意思，期待下一集。 · ${i + 1}',
+          'user': {
+            'username': i == 0 ? 'preview' : 'reader$i',
+            'nickname': i == 0 ? '春日邮局' : '放映室 $i',
+          },
+          'content':
+              i == 0 ? '很喜欢站台那段留白，列车开走之后，才听清背景里的旋律。' : '这一话的分镜很有意思，期待下一集。',
+          'createdAt': 1796432400 + i * 60,
+          if (i == 0)
+            'replies': [
+              {
+                'id': 101,
+                'user': {'username': 'reader', 'nickname': '月见'},
+                'content': '同感，最后一个远景特别耐看。',
+                'createdAt': 1796436000,
+              },
+            ],
         }),
       );
   @override

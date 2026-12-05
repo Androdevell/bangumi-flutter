@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'glass_sheet.dart';
+import '../app/app_motion.dart';
+import '../features/episode/episode_heading.dart';
 import '../core/localization/app_localizations.dart';
 import '../core/subject_detail_models.dart';
 import '../core/episode_types.dart';
@@ -49,85 +50,23 @@ class EpisodeProgressPanel extends StatelessWidget {
   Future<void> _open(BuildContext context, SubjectEpisode episode) async {
     final strings = AppLocalizations.of(context);
     final session = controller.repository.scope;
-    final action = await showGlassSheet<_EpisodeAction>(
+    final action = await showModalBottomSheet<_EpisodeAction>(
       context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      sheetAnimationStyle:
+          AppMotionPolicy.reduce(context) ? AnimationStyle.noAnimation : null,
       builder:
-          (_) => SafeArea(
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  ListTile(
-                    title: Text('${episode.sort} · ${episode.title}'),
-                    subtitle: Text(
-                      '${episode.airdate.isEmpty ? strings.t('unknownAirdate') : episode.airdate} · ${strings.t(episodeStatusKey(episode.collectionStatus))}',
-                    ),
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.forum_outlined),
-                    title: Text(strings.t('viewComments')),
-                    onTap:
-                        () => Navigator.pop(context, _EpisodeAction.comments),
-                  ),
-                  if (repository.isLoggedIn) ...[
-                    if (controller.state.collected != true)
-                      ListTile(
-                        title: Text(
-                          strings.t(
-                            controller.state.collected == null
-                                ? 'collectionUnknown'
-                                : 'collectBeforeProgress',
-                          ),
-                        ),
-                        trailing:
-                            controller.state.collected == null
-                                ? const Icon(Icons.refresh)
-                                : onCollect == null
-                                ? null
-                                : const Icon(Icons.bookmark_add_outlined),
-                        onTap:
-                            controller.state.collected == null
-                                ? () => Navigator.pop(
-                                  context,
-                                  _EpisodeAction.recheck,
-                                )
-                                : onCollect == null
-                                ? null
-                                : () => Navigator.pop(
-                                  context,
-                                  _EpisodeAction.collect,
-                                ),
-                      ),
-                    for (final option in [
-                      _EpisodeAction.done,
-                      _EpisodeAction.wish,
-                      _EpisodeAction.dropped,
-                      _EpisodeAction.undo,
-                    ])
-                      ListTile(
-                        title: Text(
-                          '${strings.t('markEpisode')} · ${strings.t(option == _EpisodeAction.undo ? 'episodeUndo' : episodeStatusKey(option.status))}',
-                        ),
-                        enabled: controller.state.collected == true,
-                        onTap:
-                            controller.state.collected == true
-                                ? () => Navigator.pop(context, option)
-                                : null,
-                      ),
-                    ListTile(
-                      leading: const Icon(Icons.done_all),
-                      title: Text(strings.t('markUntil')),
-                      enabled: controller.state.collected == true,
-                      onTap:
-                          controller.state.collected == true
-                              ? () =>
-                                  Navigator.pop(context, _EpisodeAction.until)
-                              : null,
-                    ),
-                  ],
-                ],
-              ),
-            ),
+          (_) => _EpisodeActionSheet(
+            episode: episode,
+            loggedIn: repository.isLoggedIn,
+            collected: controller.state.collected,
+            canCollect: onCollect != null,
           ),
     );
     if (action == null || !context.mounted) return;
@@ -154,6 +93,8 @@ class EpisodeProgressPanel extends StatelessWidget {
         context: context,
         builder:
             (context) => AlertDialog(
+              icon: const Icon(Icons.done_all_rounded),
+              title: Text(strings.t('markUntil')),
               content: Text(strings.t('markUntilConfirm')),
               actions: [
                 TextButton(
@@ -259,6 +200,7 @@ class EpisodeProgressPanel extends StatelessWidget {
                         width: 48,
                         height: 48,
                         child: FilledButton.tonal(
+                          key: ValueKey('episode-progress-${episode.id}'),
                           style: FilledButton.styleFrom(
                             padding: EdgeInsets.zero,
                             backgroundColor:
@@ -366,6 +308,7 @@ class EpisodeProgressPanel extends StatelessWidget {
             }
             final episode = items[index - 1];
             return ListTile(
+              key: ValueKey('episode-progress-${episode.id}'),
               contentPadding: EdgeInsets.zero,
               leading: Text(
                 episode.sort.toString().replaceAll(RegExp(r'\.0$'), ''),
@@ -387,4 +330,137 @@ class EpisodeProgressPanel extends StatelessWidget {
       );
     },
   );
+}
+
+class _EpisodeActionSheet extends StatelessWidget {
+  const _EpisodeActionSheet({
+    required this.episode,
+    required this.loggedIn,
+    required this.collected,
+    required this.canCollect,
+  });
+
+  final SubjectEpisode episode;
+  final bool loggedIn;
+  final bool? collected;
+  final bool canCollect;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    void select(_EpisodeAction action) => Navigator.pop(context, action);
+
+    Widget action(
+      _EpisodeAction action,
+      String label,
+      IconData icon, {
+      bool enabled = true,
+    }) {
+      return ListTile(
+        leading: Icon(icon, size: 20),
+        title: Text(label),
+        enabled: enabled,
+        onTap: enabled ? () => select(action) : null,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14),
+        minTileHeight: 46,
+      );
+    }
+
+    return SafeArea(
+      key: const ValueKey('episode-action-sheet'),
+      top: false,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            EpisodeHeading(
+              episode: episode,
+              status:
+                  loggedIn
+                      ? strings.t(episodeStatusKey(episode.collectionStatus))
+                      : null,
+            ),
+            const SizedBox(height: 16),
+            FilledButton.tonalIcon(
+              key: const ValueKey('episode-open-comments'),
+              onPressed: () => select(_EpisodeAction.comments),
+              icon: const Icon(Icons.forum_outlined, size: 19),
+              label: Text(strings.t('viewComments')),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, 48),
+                backgroundColor: Color.alphaBlend(
+                  colors.primary.withValues(alpha: .10),
+                  colors.surface,
+                ),
+                foregroundColor: colors.primary,
+              ),
+            ),
+            if (loggedIn) ...[
+              const SizedBox(height: 16),
+              Text(
+                strings.t('episodeProgress'),
+                style: theme.textTheme.titleSmall,
+              ),
+              const SizedBox(height: 6),
+              if (collected != true)
+                action(
+                  collected == null
+                      ? _EpisodeAction.recheck
+                      : _EpisodeAction.collect,
+                  strings.t(
+                    collected == null
+                        ? 'collectionUnknown'
+                        : 'collectBeforeProgress',
+                  ),
+                  collected == null
+                      ? Icons.refresh_rounded
+                      : Icons.bookmark_add_outlined,
+                  enabled: collected == null || canCollect,
+                ),
+              Material(
+                color: colors.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(16),
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  children: [
+                    for (final (option, icon) in const [
+                      (_EpisodeAction.done, Icons.check_circle_outline),
+                      (_EpisodeAction.wish, Icons.bookmark_outline_rounded),
+                      (
+                        _EpisodeAction.dropped,
+                        Icons.remove_circle_outline_rounded,
+                      ),
+                      (_EpisodeAction.undo, Icons.undo_rounded),
+                    ])
+                      action(
+                        option,
+                        '${strings.t('markEpisode')} · ${strings.t(option == _EpisodeAction.undo ? 'episodeUndo' : episodeStatusKey(option.status))}',
+                        icon,
+                        enabled: collected == true,
+                      ),
+                    Divider(
+                      height: 1,
+                      indent: 14,
+                      endIndent: 14,
+                      color: colors.outlineVariant.withValues(alpha: .5),
+                    ),
+                    action(
+                      _EpisodeAction.until,
+                      strings.t('markUntil'),
+                      Icons.done_all_rounded,
+                      enabled: collected == true,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
 }

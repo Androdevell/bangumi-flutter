@@ -6,6 +6,7 @@ import '../../data/bangumi_repository.dart';
 import '../../domain/use_cases/comment_submit_use_case.dart';
 import '../community/comment_reading_page.dart';
 import '../../widgets/bangumi_rich_text.dart';
+import 'episode_heading.dart';
 
 @immutable
 class ComposeEpisodeDiscussion {
@@ -48,66 +49,53 @@ class EpisodeCommentsPage extends StatelessWidget {
   }
 
   @override
-  Widget build(
-    BuildContext context,
-  ) => CommentReadingPage<ComposeEpisodeDiscussion>(
-    key: ValueKey('episode-comments:${episode.id}'),
-    repository: repository,
-    title:
-        '${AppLocalizations.of(context).t('episodeDetail')} · ${episode.sort.toString().replaceAll(RegExp(r'\.0$'), '')}',
-    target: ComposeCommentTarget.episode(episode.id, episode.title),
-    load: _load,
-    items: (data) => data.comments,
-    sortable: true,
-    onReact:
-        (item, value) => repository.setEpisodeCommentReaction(item.id, value),
-    header: (data) {
-      final ep = data.episode;
-      final s = AppLocalizations.of(context);
-      return Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(ep.title, style: Theme.of(context).textTheme.headlineSmall),
-            if (ep.name.isNotEmpty && ep.name != ep.title)
-              Text(ep.name, style: Theme.of(context).textTheme.bodyMedium),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 12,
-              runSpacing: 8,
-              children: [
-                Text('${s.t('episodeNumber')}: ${ep.sort}'),
-                Text(
-                  '${s.t('airdate')}: ${ep.airdate.isEmpty ? '—' : ep.airdate}',
-                ),
-                Text(
-                  '${s.t('duration')}: ${ep.duration.isEmpty ? '—' : ep.duration}',
-                ),
-                Text(
-                  '${s.t('episodeKind')}: ${ep.type == 0 ? s.t('mainEpisode') : 'SP ${ep.type}'}',
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            if (data.metadataError != null)
-              Text(
-                s.t('episodeMetadataFailed'),
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
+  Widget build(BuildContext context) =>
+      CommentReadingPage<ComposeEpisodeDiscussion>(
+        key: ValueKey('episode-comments:${episode.id}'),
+        repository: repository,
+        title: AppLocalizations.of(context).t('episodeDiscussion'),
+        target: ComposeCommentTarget.episode(episode.id, episode.title),
+        load: _load,
+        items: (data) => data.comments,
+        sortable: true,
+        onReact:
+            (item, value) =>
+                repository.setEpisodeCommentReaction(item.id, value),
+        header: (data) {
+          final ep = data.episode;
+          final theme = Theme.of(context);
+          final strings = AppLocalizations.of(context);
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surfaceContainerHigh,
+                borderRadius: BorderRadius.circular(18),
               ),
-            if (ep.description.isNotEmpty)
-              BangumiRichText(ep.description)
-            else if (data.metadataError == null)
-              Text(s.t('episodeNoDescription')),
-            const SizedBox(height: 16),
-            const Divider(),
-            Text(
-              s.t('blogComments'),
-              style: Theme.of(context).textTheme.titleMedium,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    EpisodeHeading(episode: ep),
+                    if (data.metadataError != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        strings.t('episodeMetadataFailed'),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.error,
+                        ),
+                      ),
+                    ],
+                    if (ep.description.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      BangumiRichText(ep.description),
+                    ],
+                  ],
+                ),
+              ),
             ),
-          ],
-        ),
+          );
+        },
       );
-    },
-  );
 }

@@ -2,7 +2,8 @@ const release130Strings = <String, Map<String, String>>{
   'zh': {
     'directory': '目录',
     'episodeDetail': '章节详情',
-    'episodeNumber': '集数',
+    'episodeDiscussion': '章节讨论',
+    'episodeNumber': '第 {number} 话',
     'episodeKind': '类型',
     'airdate': '播出日期',
     'duration': '时长',
@@ -30,7 +31,8 @@ const release130Strings = <String, Map<String, String>>{
   'en': {
     'directory': 'Directory',
     'episodeDetail': 'Episode details',
-    'episodeNumber': 'Episode',
+    'episodeDiscussion': 'Episode discussion',
+    'episodeNumber': 'Episode {number}',
     'episodeKind': 'Type',
     'airdate': 'Air date',
     'duration': 'Duration',
@@ -61,7 +63,8 @@ const release130Strings = <String, Map<String, String>>{
   'ja': {
     'directory': '目録',
     'episodeDetail': 'エピソード詳細',
-    'episodeNumber': '話数',
+    'episodeDiscussion': 'エピソードのコメント',
+    'episodeNumber': '第{number}話',
     'episodeKind': '種類',
     'airdate': '放送日',
     'duration': '長さ',
