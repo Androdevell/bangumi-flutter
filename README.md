@@ -58,7 +58,7 @@ Windows 图片与页面切换回归可运行 `./tool/windows-navigation-stress.p
 
 每次程序发行同时递增 `pubspec.yaml` 的版本名/构建号与 `lib/core/app_identity.dart` 的版本。不得降低真实已发布 APK 的构建号，也不通过命令行覆盖一个更小的值。保持浏览器认证标识稳定。
 
-本地创建被 Git 忽略的 `oauth-config.json`，填写 `BGM_OAUTH_APP_ID` 和 `BGM_OAUTH_APP_SECRET`。Android 还需原正式签名与 `android/key.properties`。不提交或上传这些文件；CI 从加密 Secrets 注入。
+本地创建被 Git 忽略的 `oauth-config.json`，填写 `BGM_OAUTH_APP_ID` 和 `BGM_OAUTH_APP_SECRET`。Android 还需原正式签名与 `android/key.properties`。这些文件仅用于私密构建。GitHub Actions 的公开 iOS 预览使用访客模式。
 
 ```powershell
 ./tool/release.ps1 -Flutter D:/flutter/bin/flutter.bat `
@@ -66,7 +66,7 @@ Windows 图片与页面切换回归可运行 `./tool/windows-navigation-stress.p
   -PreviousApk ./dist/上一版/bangumi-上一版-arm64-v8a.apk -NoPub
 ```
 
-脚本校验新旧签名、严格递增构建号、ARM64 架构、双端版本、OAuth 构建配置和图标，输出完整 Windows ZIP 与追溯清单。清单不是独立发行者签名。移动/桌面客户端内置 Secret 可被提取，不能作为服务端保密边界；本轮未更换用户确认沿用的配置。
+脚本校验新旧签名、递增构建号、架构、版本和 OAuth 配置，并生成追溯清单。包含私密 OAuth 凭据的安装包只通过私密渠道交付。拿到安装包的人可以提取其中的客户端凭据。
 
 Release 标题统一 `v版本号`，正文只包含非空的“功能与优化”“修复”，参见 [模板](tool/release-notes-template.md)。验证、限制和构建记录写入实施文档，不堆进 Release。历史说明可通过 `tool/normalize-release-notes.ps1` 预览，`-Apply` 前自动备份；只修改文本，不改旧标签或附件。
 
