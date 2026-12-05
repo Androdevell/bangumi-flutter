@@ -227,9 +227,17 @@ Future<void> main(List<String> args) async {
   await capture('subject');
   await _tap(chapters, pointer: 17);
   const firstEpisode = ValueKey('episode-progress-1');
-  await _waitFor(() async => _find(firstEpisode) != null);
+  final episodeRow = await _waitFor(() async {
+    final list = _find(const PageStorageKey('episode-progress-list'));
+    return list == null
+        ? null
+        : _findWhere(
+          (element) => element.widget.key == firstEpisode,
+          root: list,
+        );
+  }, whileWaiting: (element) => element == null);
   await capture('chapters');
-  await _tap(firstEpisode, pointer: 18);
+  await _tap(firstEpisode, pointer: 18, target: episodeRow);
   const discussion = ValueKey('episode-open-comments');
   await _waitFor(() async => _find(discussion) != null);
   await capture('episode-actions');
@@ -261,8 +269,8 @@ Future<void> main(List<String> args) async {
   await capture('comment-dark');
 }
 
-Future<void> _tap(Key key, {required int pointer}) async {
-  final renderBox = _find(key)?.findRenderObject() as RenderBox?;
+Future<void> _tap(Key key, {required int pointer, Element? target}) async {
+  final renderBox = (target ?? _find(key))?.findRenderObject() as RenderBox?;
   if (renderBox == null) throw StateError('按钮不可用');
   final point = renderBox.localToGlobal(renderBox.size.center(Offset.zero));
   final viewId =
