@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../../app/app_links.dart';
+import '../../app/app_motion.dart';
 import '../../app/visual_style.dart';
 import '../../widgets/liquid_glass.dart';
 import '../../core/localization/app_localizations.dart';
 import '../../core/models.dart';
 import '../../widgets/subject_card.dart';
+import '../../widgets/quiet_header_actions.dart';
 import '../notifications/notification_host.dart';
 
 const _springArt = 'assets/branding/discover_spring.png';
@@ -99,6 +101,72 @@ class _DiscoverBrand extends StatelessWidget {
   }
 }
 
+enum _DiscoverAction { refresh, openLink }
+
+class _DiscoverMoreMenu extends StatelessWidget {
+  const _DiscoverMoreMenu({required this.onRefresh});
+
+  final VoidCallback onRefresh;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final strings = AppLocalizations.of(context);
+    final highContrast = MediaQuery.highContrastOf(context);
+    return PopupMenuButton<_DiscoverAction>(
+      key: const ValueKey('discover-more'),
+      tooltip: strings.t('more'),
+      icon: const Icon(Icons.more_horiz_rounded),
+      position: PopupMenuPosition.under,
+      offset: const Offset(0, 6),
+      color: colors.surfaceContainerLowest,
+      surfaceTintColor: Colors.transparent,
+      elevation: highContrast ? 0 : 6,
+      shadowColor: colors.shadow.withValues(alpha: .17),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(
+          color: colors.outlineVariant.withValues(
+            alpha: highContrast ? 1 : .55,
+          ),
+        ),
+      ),
+      menuPadding: const EdgeInsets.symmetric(vertical: 4),
+      constraints: const BoxConstraints(minWidth: 192, maxWidth: 288),
+      popUpAnimationStyle:
+          AppMotionPolicy.reduce(context) ? AnimationStyle.noAnimation : null,
+      onSelected: (action) {
+        switch (action) {
+          case _DiscoverAction.refresh:
+            onRefresh();
+          case _DiscoverAction.openLink:
+            AppLinkDispatcher.prompt(context);
+        }
+      },
+      itemBuilder:
+          (_) => [
+            for (final (action, icon, label) in [
+              (_DiscoverAction.refresh, Icons.refresh_rounded, 'refresh'),
+              (_DiscoverAction.openLink, Icons.link_rounded, 'openBgmLink'),
+            ])
+              PopupMenuItem(
+                key: ValueKey('discover-menu-${action.name}'),
+                value: action,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                child: Row(
+                  children: [
+                    Icon(icon, size: 20, color: colors.onSurfaceVariant),
+                    const SizedBox(width: 10),
+                    Flexible(child: Text(strings.t(label))),
+                  ],
+                ),
+              ),
+          ],
+    );
+  }
+}
+
 class SpringCalendarHeader extends StatelessWidget {
   const SpringCalendarHeader({
     super.key,
@@ -145,25 +213,15 @@ class SpringCalendarHeader extends StatelessWidget {
                       Expanded(
                         child: _DiscoverBrand(label: s.t('bangumiBrand')),
                       ),
-                      const NotificationButton(),
-                      PopupMenuButton<String>(
-                        tooltip: s.t('more'),
-                        icon: const Icon(Icons.more_horiz),
-                        onSelected: (action) {
-                          if (action == 'refresh') {
-                            onRefresh();
-                          } else {
-                            AppLinkDispatcher.prompt(context);
-                          }
-                        },
-                        itemBuilder:
-                            (_) => [
-                              for (final action in ['refresh', 'openBgmLink'])
-                                PopupMenuItem(
-                                  value: action,
-                                  child: Text(s.t(action)),
-                                ),
-                            ],
+                      QuietHeaderActions(
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const NotificationButton(),
+                            const SizedBox(width: 4),
+                            _DiscoverMoreMenu(onRefresh: onRefresh),
+                          ],
+                        ),
                       ),
                     ],
                   ),

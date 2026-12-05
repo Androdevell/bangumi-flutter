@@ -17,6 +17,7 @@ import '../../core/update/app_update_service.dart';
 import '../../data/bangumi_repository.dart';
 import '../../widgets/common.dart';
 import '../../widgets/ios_navigation_glass.dart';
+import '../../widgets/quiet_header_actions.dart';
 import '../../widgets/windows_network_setting.dart';
 import '../../widgets/third_party_preview_setting.dart';
 import '../../widgets/rich_comment_image.dart';
@@ -297,6 +298,11 @@ class _ProfilePageState extends State<ProfilePage> {
     final scheme = Theme.of(context).colorScheme;
     final strings = AppLocalizations.of(context);
     final user = widget.authService?.user;
+    final ios = IosGlassSurface.isIos(context);
+    final inboxActions = [
+      PrivateMessageButton(repository: widget.repository),
+      const NotificationButton(),
+    ];
     final bottomInset = IosFloatingTabBody.bottomInsetOf(context);
     return SafeArea(
       bottom: bottomInset == 0,
@@ -309,10 +315,19 @@ class _ProfilePageState extends State<ProfilePage> {
             PageHeader(
               title: strings.t('profile'),
               subtitle: strings.t('profileSubtitle'),
-              actions: [
-                PrivateMessageButton(repository: widget.repository),
-                const NotificationButton(),
-              ],
+              glassActions: !ios,
+              actions:
+                  ios
+                      ? [
+                        QuietHeaderActions(
+                          key: const ValueKey('profile-inbox-actions'),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: inboxActions,
+                          ),
+                        ),
+                      ]
+                      : inboxActions,
             ),
             const SizedBox(height: 22),
             SurfaceBlock(

@@ -21,7 +21,7 @@ class PrivateMessageButton extends StatelessWidget {
     if (repository is! PrivateMessageFeature) return const SizedBox.shrink();
     return IconButton(
       tooltip: AppLocalizations.of(context).t('privateMessages'),
-      icon: const Icon(Icons.mail_outline),
+      icon: const Icon(Icons.mail_outline_rounded),
       onPressed:
           !repository.isLoggedIn
               ? null

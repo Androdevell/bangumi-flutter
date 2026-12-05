@@ -129,6 +129,17 @@ Future<void> main(List<String> args) async {
       final list = _scrollable('discover-scroll');
       list?.jumpTo(0);
       await capture('discover-white');
+      const menu = ValueKey('discover-more');
+      const refreshItem = ValueKey('discover-menu-refresh');
+      await _waitFor(() async => _find(menu) != null);
+      await _tap(menu, pointer: 34);
+      final item = await _waitFor(
+        () async => _find(refreshItem),
+        whileWaiting: (item) => item == null,
+      );
+      await capture('discover-menu');
+      await Navigator.of(item!).maybePop();
+      await _waitFor(() async => _find(refreshItem) == null);
     }
   }
   const browseSearch = ValueKey('browse-search');

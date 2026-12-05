@@ -134,6 +134,59 @@ void main() {
   );
 
   testWidgets(
+    'iOS Discover more menu is anchored below its button and still runs both actions',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final repository = _FakeRepository();
+      await tester.pumpWidget(
+        BangumiApp(
+          repository: repository,
+          initialTheme: const ComposeThemePreferences(
+            style: InterfaceStyle.liquidGlass,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final more = find.byKey(const ValueKey('discover-more'));
+      final anchor = tester.getRect(more);
+      final refresh = find.byKey(const ValueKey('discover-menu-refresh'));
+      await tester.tap(more);
+      await tester.pumpAndSettle();
+      expect(
+        tester.getTopLeft(refresh).dy,
+        greaterThanOrEqualTo(anchor.bottom),
+      );
+      final previousReads = repository.calendarReads;
+      await tester.tap(refresh);
+      await tester.pumpAndSettle();
+      expect(repository.calendarReads, previousReads + 1);
+
+      await tester.tap(more);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('discover-menu-openLink')));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsOneWidget);
+      await tester.tap(find.text('取消'));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 350));
+
+      await tester.tap(find.byKey(const ValueKey('ios-tab-4')));
+      await tester.pumpAndSettle();
+      final inbox = find.byKey(const ValueKey('profile-inbox-actions'));
+      expect(inbox, findsOneWidget);
+      expect(
+        find.ancestor(of: inbox, matching: find.byType(IosGlassSurface)),
+        findsNothing,
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+    variant: const TargetPlatformVariant({TargetPlatform.iOS}),
+  );
+
+  testWidgets(
     'iOS browse uses an opaque search button that opens the scoped search',
     (tester) async {
       await tester.pumpWidget(
@@ -214,16 +267,16 @@ class _FakeRepository implements BangumiRepository {
     type: 2,
   );
 
+  int calendarReads = 0;
+
   @override
-  Future<Map<String, List<Subject>>> fetchCalendar() async => {
-    'Mon': [subject],
-    'Tue': [subject],
-    'Wed': [subject],
-    'Thu': [subject],
-    'Fri': [subject],
-    'Sat': [subject],
-    'Sun': [subject],
-  };
+  Future<Map<String, List<Subject>>> fetchCalendar() async {
+    calendarReads++;
+    return {
+      for (final day in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'])
+        day: [subject],
+    };
+  }
 
   @override
   Future<List<Subject>> fetchSubjects({
