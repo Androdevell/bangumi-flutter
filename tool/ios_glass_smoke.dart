@@ -214,7 +214,7 @@ Future<void> main(List<String> args) async {
     Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder:
-            (_) => const SubjectDetailPage(
+            (_) => SubjectDetailPage(
               subject: _CommentPreviewRepository.subject,
               heroTag: 'glass-smoke-subject',
               repository: repo,
