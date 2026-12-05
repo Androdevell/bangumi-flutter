@@ -6,11 +6,11 @@
 
 Android 应用包名：`com.bgm.irena`。该包名用于核对安装包身份；源码仓库为 [Androdevell/bangumi-flutter](https://github.com/Androdevell/bangumi-flutter)。使用 `Bangumi Flutter Androdevell` 或 `com.bgm.irena` 可作为检索关键词。
 
-[下载最新版](https://github.com/Androdevell/bangumi-flutter/releases/latest) · [更新记录](CHANGELOG.md)
+[Android 与 Windows 稳定版](https://github.com/Androdevell/bangumi-flutter/releases/latest) · [iOS 1.5.0 预览](https://github.com/Androdevell/bangumi-flutter/releases/tag/v1.5.0) · [更新记录](CHANGELOG.md) · [项目文档](docs/README.md)
 
 Android 下载 **arm64-v8a APK**。Windows 请解压完整 ZIP，再运行 `windows-x64/bangumi_flutter.exe`，不要单独移动 EXE。覆盖安装请保留应用数据。
 
-iPhone 使用独立的 iOS 构建和签名流程。参见 [iOS 构建与真机安装](docs/ios.md)。
+iPhone 公开预览提供访客模式的未签名 IPA，安装前需完成 Apple 签名。参见 [iOS 构建与真机安装](docs/ios.md)。
 
 ## 界面
 
@@ -69,7 +69,5 @@ Windows 图片与页面切换回归可运行 `./tool/windows-navigation-stress.p
 脚本校验新旧签名、递增构建号、架构、版本和 OAuth 配置，并生成追溯清单。包含私密 OAuth 凭据的安装包只通过私密渠道交付。拿到安装包的人可以提取其中的客户端凭据。
 
 Release 标题统一 `v版本号`，正文只包含非空的“功能与优化”“修复”，参见 [模板](tool/release-notes-template.md)。验证、限制和构建记录写入实施文档，不堆进 Release。历史说明可通过 `tool/normalize-release-notes.ps1` 预览，`-Apply` 前自动备份；只修改文本，不改旧标签或附件。
-
-当前实施与未完成的设备验收见 [1.2.11 实施记录](链接直连与图片交互及测试发布优化实施记录-1.2.11.md)。
 
 本项目与 Bangumi 官方无隶属关系。
