@@ -1,4 +1,4 @@
-"""Regenerate the light iOS TV mark and every registered default icon size.
+"""Regenerate the iOS home screen and launch screen artwork.
 
 Requires Pillow. The alternate AnimeIcon and other platforms are left intact.
 """
@@ -46,7 +46,14 @@ def main():
                  fill=ink, width=17 * SCALE)
     master = image.resize((1024, 1024), Image.Resampling.LANCZOS)
     master.save(ROOT / 'assets/branding/app_icon_ios.png')
-    catalog = ROOT / 'ios/Runner/Assets.xcassets/AppIcon.appiconset'
+    assets = ROOT / 'ios/Runner/Assets.xcassets'
+    mask = Image.new('L', image.size)
+    ImageDraw.Draw(mask).rounded_rectangle(
+        (0, 0, image.width - 1, image.height - 1), radius=190 * SCALE, fill=255)
+    launch_logo = master.copy()
+    launch_logo.putalpha(mask.resize(master.size, Image.Resampling.LANCZOS))
+    launch_logo.save(assets / 'LaunchLogo.imageset/LaunchLogo.png')
+    catalog = assets / 'AppIcon.appiconset'
     manifest = json.loads((catalog / 'Contents.json').read_text())
     for entry in manifest['images']:
         size = round(float(entry['size'].split('x')[0]) *

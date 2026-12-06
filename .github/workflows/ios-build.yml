@@ -99,6 +99,8 @@ jobs:
           flutter build ios --release --no-codesign --no-pub "${defines[@]}"
           app=build/ios/iphoneos/Runner.app
           test -f "$app/Frameworks/App.framework/App"
+          test -d "$app/Base.lproj/LaunchScreen.storyboardc"
+          /usr/bin/assetutil --info "$app/Assets.car" | python3 -c 'import json,sys; assert any(asset.get("Name") == "LaunchLogo" for asset in json.load(sys.stdin))'
           if [ "${{ inputs.verify_collection || false }}" = true ]; then
             plist="$app/Info.plist"
             test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconName' "$plist")" = AppIcon
@@ -170,6 +172,9 @@ jobs:
           touch build/ios-smoke/{stdout,stderr}.log
           xcrun simctl install "$simulator" build/ios/iphonesimulator/Runner.app
           xcrun simctl launch --stdout="$PWD/build/ios-smoke/stdout.log" --stderr="$PWD/build/ios-smoke/stderr.log" "$simulator" com.bgm.irena
+          for frame in 1 2 3; do
+            xcrun simctl io "$simulator" screenshot "build/ios-smoke/startup-$frame.png"
+          done
           if [ "$VERIFY_GLASS" = true ] || [ "$VERIFY_COLLECTION" = true ]; then exit 0; fi
           for attempt in {1..30}; do
             if grep -q 'BangumiPerf phase=bootstrap ' build/ios-smoke/stdout.log build/ios-smoke/stderr.log; then break; fi

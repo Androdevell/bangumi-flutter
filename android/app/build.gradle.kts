@@ -19,6 +19,7 @@ if (keystorePropertiesFile.exists()) {
 val signingFields = listOf("keyAlias", "keyPassword", "storeFile", "storePassword")
 val releaseSigningReady = keystorePropertiesFile.exists() &&
     signingFields.all { !keystoreProperties.getProperty(it).isNullOrBlank() }
+val publicPreview = providers.gradleProperty("bangumi.publicPreview").orNull == "true"
 
 gradle.taskGraph.whenReady {
     if (allTasks.any { it.project == project && it.name.contains("Release", ignoreCase = true) }) {
@@ -35,8 +36,12 @@ gradle.taskGraph.whenReady {
             .split(',').mapNotNull { encoded ->
                 runCatching { String(Base64.getDecoder().decode(encoded), Charsets.UTF_8) }.getOrNull()
             }.associate { decoded -> decoded.substringBefore('=') to decoded.substringAfter('=', "") }
-        if (defines["BGM_OAUTH_APP_ID"].isNullOrBlank() ||
-            defines["BGM_OAUTH_APP_SECRET"].isNullOrBlank()) {
+        val appId = defines["BGM_OAUTH_APP_ID"]
+        val appSecret = defines["BGM_OAUTH_APP_SECRET"]
+        if (publicPreview && (!appId.isNullOrEmpty() || !appSecret.isNullOrEmpty())) {
+            throw GradleException("公开访客预览不能包含 OAuth 配置")
+        }
+        if (!publicPreview && (appId.isNullOrBlank() || appSecret.isNullOrBlank())) {
             throw GradleException("Release 必须包含完整 OAuth 构建配置，拒绝生成不可登录的正式包")
         }
     }
