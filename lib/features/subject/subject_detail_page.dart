@@ -229,6 +229,7 @@ class _SubjectDetailPageState extends State<SubjectDetailPage> {
     final saved = await showGlassSheet<bool>(
       context: context,
       isScrollControlled: true,
+      style: GlassSheetStyle.collectionEditor,
       builder:
           (dialogContext) => StatefulBuilder(
             builder:
@@ -362,6 +363,15 @@ class _SubjectDetailPageState extends State<SubjectDetailPage> {
                                     setDialogState(() => isPrivate = value),
                           ),
                           const SizedBox(height: 10),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton(
+                              onPressed: () => Navigator.pop(dialogContext),
+                              child: Text(
+                                AppLocalizations.of(context).t('cancel'),
+                              ),
+                            ),
+                          ),
                           SizedBox(
                             width: double.infinity,
                             child: FilledButton.icon(

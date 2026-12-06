@@ -7,6 +7,7 @@ import 'package:bangumi_flutter/core/paged.dart';
 import 'package:bangumi_flutter/domain/repositories/episode_progress_repository.dart';
 import 'package:bangumi_flutter/domain/repositories/nested_comment_repository.dart';
 import 'package:bangumi_flutter/core/community_models.dart';
+import 'package:bangumi_flutter/core/localization/app_localizations.dart';
 import 'package:bangumi_flutter/data/bangumi_repository.dart';
 import 'package:bangumi_flutter/core/models.dart';
 import 'package:bangumi_flutter/core/subject_detail_models.dart';
@@ -17,6 +18,7 @@ import 'package:bangumi_flutter/widgets/subject_card.dart';
 import 'package:flutter/material.dart';
 import 'package:bangumi_flutter/app/visual_style.dart';
 import 'package:bangumi_flutter/features/profile/theme_settings_page.dart';
+import 'package:bangumi_flutter/widgets/ios_navigation_glass.dart';
 import 'package:path_provider/path_provider.dart';
 
 // 云端模拟器通过沙盒文件确认已截图，再切换标签或继续滚动。
@@ -33,6 +35,11 @@ Future<void> main(List<String> args) async {
       () async => await ack.exists() && await ack.readAsString() == name,
       timeout: const Duration(minutes: 5),
     );
+  }
+
+  if (const bool.fromEnvironment('VERIFY_COLLECTION')) {
+    await _verifyCollection(capture);
+    return;
   }
 
   final discover = await _waitFor(() async {
@@ -269,8 +276,89 @@ Future<void> main(List<String> args) async {
   await capture('comment-dark');
 }
 
+Future<void> _verifyCollection(Future<void> Function(String) capture) async {
+  final home =
+      (await _waitFor(
+        () async => _find(const ValueKey('ios-tab-0')),
+        whileWaiting: (element) => element == null,
+      ))!;
+  final appearance = AppThemeScope.maybeOf(home)!;
+  final repo = _CommentPreviewRepository();
+  unawaited(
+    Navigator.of(home).push<void>(
+      MaterialPageRoute(
+        builder:
+            (_) => SubjectDetailPage(
+              subject: _CommentPreviewRepository.subject,
+              heroTag: 'glass-smoke-collection',
+              repository: repo,
+            ),
+      ),
+    ),
+  );
+  final strings = AppLocalizations.of(home);
+  final bookmark =
+      (await _waitFor(
+        () async => _findWhere((element) {
+          final widget = element.widget;
+          return widget is IconButton &&
+              widget.tooltip == strings.t('detail14');
+        }),
+        whileWaiting: (element) => element == null,
+      ))!;
+  int pointer = 60;
+  for (final (name, mode, pureWhite) in [
+    ('light', ThemeMode.light, false),
+    ('white', ThemeMode.light, true),
+    ('dark', ThemeMode.dark, false),
+  ]) {
+    await appearance.apply(
+      appearance.settings.copyWith(mode: mode, pureWhite: pureWhite),
+    );
+    final brightness =
+        mode == ThemeMode.dark ? Brightness.dark : Brightness.light;
+    await _waitFor(
+      () async =>
+          Theme.of(bookmark).brightness == brightness &&
+          AppVisualStyle.usesPureWhite(bookmark) == pureWhite,
+    );
+    await _tapTarget(bookmark, pointer++);
+    final field =
+        (await _waitFor(
+          () async => _findWhere((element) => element.widget is TextFormField),
+          whileWaiting: (element) => element == null,
+        ))!;
+    if (Theme.of(field).brightness != brightness ||
+        AppVisualStyle.usesPureWhite(field) != pureWhite ||
+        !IosGlassSurface.enabled(field) ||
+        field.findAncestorWidgetOfExactType<IosGlassSurface>() == null) {
+      throw StateError('收藏编辑器未使用预期的原生玻璃或主题：$name');
+    }
+    await capture('collection-$name');
+    final save = mode == ThemeMode.dark;
+    final label = strings.t(save ? 'detail23' : 'cancel');
+    final button =
+        _findWhere((element) {
+          final widget = element.widget;
+          return widget is Text && widget.data == label;
+        })!;
+    await Scrollable.ensureVisible(button);
+    await _tapTarget(button, pointer++);
+    await _waitFor(
+      () async =>
+          _findWhere((element) => element.widget is TextFormField) == null &&
+          repo.collectionSaves == (save ? 1 : 0),
+    );
+  }
+  await capture('collection-saved');
+}
+
 Future<void> _tap(Key key, {required int pointer, Element? target}) async {
-  final renderBox = (target ?? _find(key))?.findRenderObject() as RenderBox?;
+  await _tapTarget(target ?? _find(key), pointer);
+}
+
+Future<void> _tapTarget(Element? target, int pointer) async {
+  final renderBox = target?.findRenderObject() as RenderBox?;
   if (renderBox == null) throw StateError('按钮不可用');
   final point = renderBox.localToGlobal(renderBox.size.center(Offset.zero));
   final viewId =
@@ -291,6 +379,20 @@ class _CommentPreviewRepository
         EpisodeProgressFeature,
         EpisodeProgressRepository,
         NestedCommentRepository {
+  int collectionSaves = 0;
+
+  @override
+  Future<void> updateSubjectCollection(
+    int subjectId, {
+    required int type,
+    required int rate,
+    required String comment,
+    required bool isPrivate,
+    bool wasCollected = true,
+  }) async {
+    collectionSaves++;
+  }
+
   @override
   final ChangeNotifier collectionChanges = ChangeNotifier();
 

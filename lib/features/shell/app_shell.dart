@@ -1,3 +1,4 @@
+import '../../core/settings/app_icon_service.dart';
 import '../../app/app_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -476,9 +477,7 @@ class _BrandMark extends StatelessWidget {
     final mark = ClipRRect(
       borderRadius: BorderRadius.circular(9),
       child: Image.asset(
-        iconStyle == AppIconStyle.anime
-            ? 'assets/branding/app_icon_anime.png'
-            : 'assets/branding/app_icon_source.png',
+        AppIconService.previewAsset(context, iconStyle),
         width: 38,
         height: 38,
         fit: BoxFit.cover,

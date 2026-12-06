@@ -1,3 +1,4 @@
+import '../../core/settings/app_icon_service.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -176,7 +177,7 @@ class _LoginPageState extends State<LoginPage> {
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(16),
                 child: Image.asset(
-                  'assets/branding/app_icon_source.png',
+                  AppIconService.previewAsset(context),
                   width: 64,
                   height: 64,
                   cacheWidth: 192,

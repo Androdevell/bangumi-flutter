@@ -4,12 +4,20 @@ import '../app/app_motion.dart';
 import '../app/visual_style.dart';
 import 'ios_navigation_glass.dart';
 
+enum GlassSheetStyle { standard, collectionEditor }
+
 Future<T?> showGlassSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
   bool isScrollControlled = false,
+  GlassSheetStyle style = GlassSheetStyle.standard,
 }) {
   final glass = AppVisualStyle.glass(context);
+  final lightCollection =
+      glass &&
+      IosGlassSurface.isIos(context) &&
+      Theme.of(context).brightness == Brightness.light &&
+      style == GlassSheetStyle.collectionEditor;
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: isScrollControlled,
@@ -17,6 +25,7 @@ Future<T?> showGlassSheet<T>({
     useSafeArea: glass,
     backgroundColor: glass ? Colors.transparent : null,
     elevation: glass ? 0 : null,
+    barrierColor: lightCollection ? Colors.black.withValues(alpha: .12) : null,
     sheetAnimationStyle:
         AppMotionPolicy.reduce(context) ? AnimationStyle.noAnimation : null,
     builder: (context) {
@@ -31,6 +40,10 @@ Future<T?> showGlassSheet<T>({
           child: IosGlassSurface(
             radius: 28,
             tintOpacity: .40,
+            lightTintOpacity:
+                lightCollection
+                    ? (AppVisualStyle.usesPureWhite(context) ? .72 : .64)
+                    : null,
             child: Material(
               type: MaterialType.transparency,
               child: Column(

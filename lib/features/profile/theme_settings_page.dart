@@ -1,3 +1,4 @@
+import '../../core/settings/app_icon_service.dart';
 import '../../app/visual_style.dart';
 import '../../widgets/glass_page_bar.dart';
 import '../../widgets/settings_surface.dart';
@@ -144,7 +145,7 @@ class _ThemeSettingsPageState extends State<ThemeSettingsPage> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Image.asset(
-              'assets/branding/app_icon_source.png',
+              AppIconService.previewAsset(context),
               width: 24,
               height: 24,
               cacheWidth: 72,

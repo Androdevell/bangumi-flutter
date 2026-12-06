@@ -1,3 +1,4 @@
+import '../../core/settings/app_icon_service.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'dart:io';
@@ -266,7 +267,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   style: AppIconStyle.classic,
                   selected: widget.appIconStyle,
                   label: _strings.t('classicIcon'),
-                  asset: 'assets/branding/app_icon_source.png',
+                  asset: AppIconService.previewAsset(context),
                 ),
                 _IconChoice(
                   style: AppIconStyle.anime,
@@ -668,9 +669,10 @@ class _ProfilePageState extends State<ProfilePage> {
                     leading: ClipRRect(
                       borderRadius: BorderRadius.circular(7),
                       child: Image.asset(
-                        widget.appIconStyle == AppIconStyle.anime
-                            ? 'assets/branding/app_icon_anime.png'
-                            : 'assets/branding/app_icon_source.png',
+                        AppIconService.previewAsset(
+                          context,
+                          widget.appIconStyle,
+                        ),
                         width: 36,
                         height: 36,
                         fit: BoxFit.cover,

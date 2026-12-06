@@ -16,12 +16,17 @@ class IosGlassSurface extends StatelessWidget {
     required this.child,
     this.radius = 32,
     this.tintOpacity = .14,
+    this.lightTintOpacity,
     this.subdued = false,
   });
 
   final Widget child;
   final double radius;
   final double tintOpacity;
+  /// 为亮色原生玻璃指定白色覆盖的不透明度。
+  ///
+  /// UIKit 仍然渲染动态材质。
+  final double? lightTintOpacity;
   final bool subdued;
 
   static bool enabled(BuildContext context) =>
@@ -43,7 +48,9 @@ class IosGlassSurface extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final white = AppVisualStyle.usesPureWhite(context);
     final tint =
-        white
+        !dark && lightTintOpacity != null
+            ? Colors.white.withValues(alpha: lightTintOpacity!)
+            : white
             ? Colors.white.withValues(alpha: .32)
             : (subdued
                     ? const Color(0xFF40383E)

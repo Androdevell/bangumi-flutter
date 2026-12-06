@@ -16,6 +16,10 @@ on:
         description: Verify navigation and the floating comment editor on the iPhone simulator
         type: boolean
         default: false
+      verify_collection:
+        description: Verify subject collection editing in all three themes on the iPhone simulator
+        type: boolean
+        default: false
       with_oauth:
         description: Build an encrypted iPhone package with the configured Bangumi OAuth app
         type: boolean
@@ -95,6 +99,12 @@ jobs:
           flutter build ios --release --no-codesign --no-pub "${defines[@]}"
           app=build/ios/iphoneos/Runner.app
           test -f "$app/Frameworks/App.framework/App"
+          if [ "${{ inputs.verify_collection || false }}" = true ]; then
+            plist="$app/Info.plist"
+            test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconName' "$plist")" = AppIcon
+            /usr/libexec/PlistBuddy -c 'Print :CFBundleIcons:CFBundleAlternateIcons:AnimeIcon' "$plist"
+            cmp assets/branding/app_icon_ios.png 'ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png'
+          fi
           if [ "$WITH_OAUTH" = true ]; then
             python3 - "$app/Frameworks/App.framework/App" "$config_dir/defines.json" <<'PY'
           import json, pathlib, sys
@@ -143,13 +153,15 @@ jobs:
       - name: Build iOS Simulator app
         env:
           VERIFY_GLASS: ${{ inputs.verify_glass || false }}
+          VERIFY_COLLECTION: ${{ inputs.verify_collection || false }}
         run: |
           target=lib/main.dart
-          if [ "$VERIFY_GLASS" = true ]; then target=tool/ios_glass_smoke.dart; fi
-          flutter build ios --simulator --debug --no-pub --target "$target" --dart-define=NETWORK_DIAGNOSTICS=true
+          if [ "$VERIFY_GLASS" = true ] || [ "$VERIFY_COLLECTION" = true ]; then target=tool/ios_glass_smoke.dart; fi
+          flutter build ios --simulator --debug --no-pub --target "$target" --dart-define=NETWORK_DIAGNOSTICS=true --dart-define="VERIFY_COLLECTION=$VERIFY_COLLECTION"
       - name: Launch the app on iOS 26
         env:
           VERIFY_GLASS: ${{ inputs.verify_glass || false }}
+          VERIFY_COLLECTION: ${{ inputs.verify_collection || false }}
         run: |
           simulator="$IOS_SIMULATOR"
           xcrun simctl bootstatus "$simulator" -b
@@ -158,7 +170,7 @@ jobs:
           touch build/ios-smoke/{stdout,stderr}.log
           xcrun simctl install "$simulator" build/ios/iphonesimulator/Runner.app
           xcrun simctl launch --stdout="$PWD/build/ios-smoke/stdout.log" --stderr="$PWD/build/ios-smoke/stderr.log" "$simulator" com.bgm.irena
-          if [ "$VERIFY_GLASS" = true ]; then exit 0; fi
+          if [ "$VERIFY_GLASS" = true ] || [ "$VERIFY_COLLECTION" = true ]; then exit 0; fi
           for attempt in {1..30}; do
             if grep -q 'BangumiPerf phase=bootstrap ' build/ios-smoke/stdout.log build/ios-smoke/stderr.log; then break; fi
             sleep 2
@@ -168,14 +180,21 @@ jobs:
             --predicate 'process == "Runner" AND eventMessage CONTAINS "BangumiPerf"' > build/ios-smoke/unified.log
           grep 'BangumiPerf phase=bootstrap ' build/ios-smoke/*.log
           grep 'BangumiPerf phase=native-liquid-glass' build/ios-smoke/*.log
-      - name: Capture navigation and the floating comment editor
-        if: ${{ inputs.verify_glass }}
+      - name: Capture iOS 26 glass smoke test
+        if: ${{ inputs.verify_glass || inputs.verify_collection }}
+        env:
+          VERIFY_COLLECTION: ${{ inputs.verify_collection || false }}
         run: |
           data="$(xcrun simctl get_app_container "$IOS_SIMULATOR" com.bgm.irena data)"
           support="$data/Library/Application Support"
           video=''
           trap 'if [ -n "$video" ]; then kill -INT "$video" 2>/dev/null || true; fi' EXIT
-          for frame in discover discover-scrolled profile theme-settings theme-white-preview discover-white discover-menu timeline rakuen browse search-results live-subject subject chapters episode-actions comment-entry comment-editor comment-closed comment-dark; do
+          if [ "$VERIFY_COLLECTION" = true ]; then
+            frames=(collection-light collection-white collection-dark collection-saved)
+          else
+            frames=(discover discover-scrolled profile theme-settings theme-white-preview discover-white discover-menu timeline rakuen browse search-results live-subject subject chapters episode-actions comment-entry comment-editor comment-closed comment-dark)
+          fi
+          for frame in "${frames[@]}"; do
             if [ "$frame" = comment-dark ]; then xcrun simctl ui "$IOS_SIMULATOR" appearance dark; fi
             for attempt in {1..150}; do
               if [ "$(cat "$support/ios-glass-ready" 2>/dev/null || true)" = "$frame" ]; then break; fi
@@ -194,10 +213,12 @@ jobs:
             fi
             printf '%s' "$frame" > "$support/ios-glass-captured"
           done
-          kill -INT "$video"
-          wait "$video" || true
+          if [ -n "$video" ]; then
+            kill -INT "$video"
+            wait "$video" || true
+          fi
           video=''
-          cp build/ios-smoke/discover.png build/ios-smoke/launch.png
+          cp "build/ios-smoke/${frames[0]}.png" build/ios-smoke/launch.png
           xcrun simctl spawn "$IOS_SIMULATOR" log show --last 8m --style compact \
             --predicate 'process == "Runner" AND eventMessage CONTAINS "BangumiPerf"' > build/ios-smoke/unified.log
           grep 'BangumiPerf phase=bootstrap ' build/ios-smoke/*.log
