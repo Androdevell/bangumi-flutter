@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import '../../core/localization/app_localizations.dart';
 import '../../core/diagnostics/network_timing.dart';
@@ -15,8 +17,28 @@ class AppBootstrap extends StatefulWidget {
 }
 
 class _AppBootstrapState extends State<AppBootstrap> {
+  static const _iosLaunchChannel = MethodChannel('com.bgm.irena/launch');
   late Future<AppDependencies> _future = _initialize();
   bool _closed = false;
+  bool _launchReadyScheduled = false;
+
+  void _finishIosLaunch({required bool reduceMotion}) {
+    if (!Platform.isIOS || _launchReadyScheduled) return;
+    _launchReadyScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        await _iosLaunchChannel.invokeMethod<void>('ready', {
+          'reduceMotion': reduceMotion,
+          'diagnostics': NetworkTiming.enabled,
+        });
+      } on MissingPluginException {
+        // 允许 Dart 入口在未注册该通道的宿主中运行。
+      } on PlatformException {
+        // 原生遮盖有超时后备。
+      }
+    });
+  }
+
   Future<AppDependencies> _initialize() async {
     final watch = Stopwatch()..start();
     final result = await AppDependencies.initialize();
@@ -37,6 +59,7 @@ class _AppBootstrapState extends State<AppBootstrap> {
     builder: (context, snapshot) {
       final dependencies = snapshot.data;
       if (dependencies != null) {
+        _finishIosLaunch(reduceMotion: dependencies.settings.reduceMotion);
         return BangumiApp(
           dependencies: dependencies,
           authService: dependencies.auth,
@@ -48,6 +71,7 @@ class _AppBootstrapState extends State<AppBootstrap> {
           repository: dependencies.repository,
         );
       }
+      if (snapshot.hasError) _finishIosLaunch(reduceMotion: true);
       return MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light(),

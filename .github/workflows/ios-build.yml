@@ -20,6 +20,10 @@ on:
         description: Verify subject collection editing in all three themes on the iPhone simulator
         type: boolean
         default: false
+      verify_startup:
+        description: Record the native launch screen and transition into the app
+        type: boolean
+        default: false
       with_oauth:
         description: Build an encrypted iPhone package with the configured Bangumi OAuth app
         type: boolean
@@ -99,13 +103,13 @@ jobs:
           flutter build ios --release --no-codesign --no-pub "${defines[@]}"
           app=build/ios/iphoneos/Runner.app
           test -f "$app/Frameworks/App.framework/App"
-          test -d "$app/Base.lproj/LaunchScreen.storyboardc"
+          test -d "$app/Base.lproj/BangumiLaunchScreen.storyboardc"
           /usr/bin/assetutil --info "$app/Assets.car" | python3 -c 'import json,sys; assert any(asset.get("Name") == "LaunchLogo" for asset in json.load(sys.stdin))'
           if [ "${{ inputs.verify_collection || false }}" = true ]; then
             plist="$app/Info.plist"
             test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconName' "$plist")" = AppIcon
             /usr/libexec/PlistBuddy -c 'Print :CFBundleIcons:CFBundleAlternateIcons:AnimeIcon' "$plist"
-            cmp assets/branding/app_icon_ios.png 'ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png'
+            cmp assets/branding/app_icon_mobile.png 'ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png'
           fi
           if [ "$WITH_OAUTH" = true ]; then
             python3 - "$app/Frameworks/App.framework/App" "$config_dir/defines.json" <<'PY'
@@ -164,6 +168,7 @@ jobs:
         env:
           VERIFY_GLASS: ${{ inputs.verify_glass || false }}
           VERIFY_COLLECTION: ${{ inputs.verify_collection || false }}
+          VERIFY_STARTUP: ${{ inputs.verify_startup || false }}
         run: |
           simulator="$IOS_SIMULATOR"
           xcrun simctl bootstatus "$simulator" -b
@@ -171,10 +176,29 @@ jobs:
           mkdir -p build/ios-smoke
           touch build/ios-smoke/{stdout,stderr}.log
           xcrun simctl install "$simulator" build/ios/iphonesimulator/Runner.app
+          video=''
+          trap 'if [ -n "$video" ]; then kill -INT "$video" 2>/dev/null || true; fi' EXIT
+          if [ "$VERIFY_STARTUP" = true ]; then
+            xcrun simctl ui "$simulator" appearance light
+            xcrun simctl io "$simulator" recordVideo --codec=h264 build/ios-smoke/cold-start.mp4 &
+            video=$!
+            sleep 2
+            kill -0 "$video"
+          fi
           xcrun simctl launch --stdout="$PWD/build/ios-smoke/stdout.log" --stderr="$PWD/build/ios-smoke/stderr.log" "$simulator" com.bgm.irena
-          for frame in 1 2 3; do
-            xcrun simctl io "$simulator" screenshot "build/ios-smoke/startup-$frame.png"
-          done
+          if [ "$VERIFY_STARTUP" = true ]; then
+            for attempt in {1..35}; do
+              if grep -q 'BangumiPerf phase=launch-complete' build/ios-smoke/stderr.log; then break; fi
+              sleep 1
+            done
+            sleep 1
+            kill -INT "$video"
+            wait "$video" || true
+            video=''
+            test -s build/ios-smoke/cold-start.mp4
+            grep 'BangumiPerf phase=launch-handoff style=animated' build/ios-smoke/stderr.log
+            grep 'BangumiPerf phase=launch-complete' build/ios-smoke/stderr.log
+          fi
           if [ "$VERIFY_GLASS" = true ] || [ "$VERIFY_COLLECTION" = true ]; then exit 0; fi
           for attempt in {1..30}; do
             if grep -q 'BangumiPerf phase=bootstrap ' build/ios-smoke/stdout.log build/ios-smoke/stderr.log; then break; fi

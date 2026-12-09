@@ -1,6 +1,6 @@
-"""Regenerate the iOS home screen and launch screen artwork.
+"""Regenerate the default mobile icons and iOS launch screen artwork.
 
-Requires Pillow. The alternate AnimeIcon and other platforms are left intact.
+Requires Pillow.
 """
 
 import json
@@ -45,7 +45,7 @@ def main():
         draw.arc(tuple(v * SCALE for v in box), 0, 180,
                  fill=ink, width=17 * SCALE)
     master = image.resize((1024, 1024), Image.Resampling.LANCZOS)
-    master.save(ROOT / 'assets/branding/app_icon_ios.png')
+    master.save(ROOT / 'assets/branding/app_icon_mobile.png')
     assets = ROOT / 'ios/Runner/Assets.xcassets'
     mask = Image.new('L', image.size)
     ImageDraw.Draw(mask).rounded_rectangle(
@@ -60,6 +60,14 @@ def main():
                      float(entry['scale'].removesuffix('x')))
         master.resize((size, size), Image.Resampling.LANCZOS).save(
             catalog / entry['filename'])
+
+    resources = ROOT / 'android/app/src/main/res'
+    for density, size in (
+        ('mdpi', 48), ('hdpi', 72), ('xhdpi', 96),
+        ('xxhdpi', 144), ('xxxhdpi', 192),
+    ):
+        launch_logo.resize((size, size), Image.Resampling.LANCZOS).save(
+            resources / f'mipmap-{density}/ic_launcher.png')
 
 
 if __name__ == '__main__':

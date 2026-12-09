@@ -12,6 +12,7 @@ import UniformTypeIdentifiers
   private var links: FlutterMethodChannel?
   private var pendingLink: String?
   private var readyForLinks = false
+  private var launchCover: UIView?
 
   override func application(
     _ application: UIApplication,
@@ -21,8 +22,9 @@ import UniformTypeIdentifiers
     registrar(forPlugin: "BangumiNavigationGlass")?.register(
       NavigationGlassFactory(), withId: "com.bgm.irena/navigation-glass"
     )
-    if let controller = window?.rootViewController as? FlutterViewController {
+    if let window = window, let controller = window.rootViewController as? FlutterViewController {
       registerChannels(controller)
+      showLaunchCover(in: window)
     }
     if let url = launchOptions?[.url] as? URL, let link = bangumiLink(from: url) {
       pendingLink = link
@@ -30,8 +32,52 @@ import UniformTypeIdentifiers
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
+  /// 沿用系统启动界面的布局，等 Flutter 首个可用页面绘制好再移除遮盖。
+  private func showLaunchCover(in window: UIWindow) {
+    guard let name = Bundle.main.object(forInfoDictionaryKey: "UILaunchStoryboardName") as? String,
+          let cover = UIStoryboard(name: name, bundle: nil).instantiateInitialViewController()?.view
+    else { return }
+    cover.frame = window.bounds
+    cover.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+    cover.accessibilityElementsHidden = true
+    window.addSubview(cover)
+    launchCover = cover
+    DispatchQueue.main.asyncAfter(deadline: .now() + 12) { [weak self] in
+      self?.finishLaunch(reduceMotion: true, diagnostics: false)
+    }
+  }
+
+  private func finishLaunch(reduceMotion: Bool, diagnostics: Bool) {
+    guard let cover = launchCover else { return }
+    launchCover = nil
+    let animated = !reduceMotion && !UIAccessibility.isReduceMotionEnabled
+    if diagnostics { NSLog("BangumiPerf phase=launch-handoff style=%@", animated ? "animated" : "instant") }
+    let remove = {
+      cover.removeFromSuperview()
+      if diagnostics { NSLog("BangumiPerf phase=launch-complete") }
+    }
+    guard animated else { remove(); return }
+    let logo = cover.viewWithTag(1)
+    UIView.animate(withDuration: 0.28, delay: 0, options: .curveEaseInOut) {
+      logo?.transform = CGAffineTransform(translationX: 0, y: -8).scaledBy(x: 0.94, y: 0.94)
+      cover.alpha = 0
+    } completion: { _ in
+      remove()
+    }
+  }
+
   private func registerChannels(_ controller: FlutterViewController) {
     let messenger = controller.binaryMessenger
+    FlutterMethodChannel(name: "com.bgm.irena/launch", binaryMessenger: messenger)
+      .setMethodCallHandler { [weak self] call, result in
+        guard call.method == "ready" else { result(FlutterMethodNotImplemented); return }
+        let arguments = call.arguments as? [String: Bool]
+        self?.finishLaunch(
+          reduceMotion: arguments?["reduceMotion"] == true,
+          diagnostics: arguments?["diagnostics"] == true
+        )
+        result(nil)
+      }
     FlutterMethodChannel(name: "com.xiaoyv.bangumi/secure-storage", binaryMessenger: messenger)
       .setMethodCallHandler { [weak self] call, result in
         self?.vaultQueue.async {
