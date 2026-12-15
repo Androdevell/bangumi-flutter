@@ -7,6 +7,7 @@ import 'package:bangumi_flutter/core/auth/secure_vault.dart';
 import 'package:bangumi_flutter/core/models.dart';
 import 'package:bangumi_flutter/core/network/api_client.dart';
 import 'package:bangumi_flutter/core/network/cookie_session_client.dart';
+import 'package:bangumi_flutter/core/network/read_task_scope.dart';
 import 'package:bangumi_flutter/data/bangumi_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -64,6 +65,109 @@ Future<AuthService> _auth(http.Client client, SecureVault vault) async {
 }
 
 void main() {
+  test('only an active reader retries a stale cancellation once', () async {
+    final scope = ReadTaskScope();
+    var calls = 0;
+    final result = await scope.run(() async {
+      expect(ReadTaskScope.current, same(scope));
+      if (++calls == 1) throw const ReadCancelledException();
+      return 42;
+    });
+    expect(result, 42);
+    expect(calls, 2);
+    await expectLater(
+      scope.run<void>(() async {
+        calls++;
+        scope.cancel();
+        throw const ReadCancelledException();
+      }),
+      throwsA(isA<ReadCancelledException>()),
+    );
+    expect(calls, 3);
+  });
+
+  test(
+    'legacy home and profile share one OAuth recovery and persist the app id',
+    () async {
+      final vault = MemorySecureVault();
+      await _seed(vault, expired: false, hash: 'web');
+      var grants = 0;
+      final client = MockClient((request) async {
+        if (request.url.path == '/oauth/authorize') {
+          grants++;
+          expect(request.url.queryParameters['client_id'], 'test-app');
+          final state = request.url.queryParameters['state'];
+          return http.Response(
+            '',
+            302,
+            headers: {
+              'location': 'http://localhost/callback?code=ok&state=$state',
+            },
+          );
+        }
+        if (request.url.path == '/oauth/access_token') {
+          expect(request.bodyFields['grant_type'], 'authorization_code');
+          return _tokenResponse();
+        }
+        if (request.headers['authorization'] == 'Bearer old-access') {
+          return http.Response('{"error":"app_nonexistence"}', 403);
+        }
+        expect(request.headers['authorization'], 'Bearer new-access');
+        return http.Response('{"ok":true}', 200);
+      });
+      final auth = await _auth(client, vault);
+      final api = ApiClient(client: client, authService: auth);
+      addTearDown(api.close);
+      final result = await Future.wait([
+        api.get('p1/home'),
+        api.get('p1/users/tester'),
+      ]);
+      expect(result, [
+        {'ok': true},
+        {'ok': true},
+      ]);
+      expect(grants, 1);
+      final record =
+          jsonDecode((await vault.read(AuthService.sessionStorageKey))!) as Map;
+      expect(record['appId'], 'test-app');
+      record['appId'] = 'retired-app';
+      await vault.write(AuthService.sessionStorageKey, jsonEncode(record));
+      final restored = await _auth(client, vault);
+      expect(await restored.validAccessToken(), 'new-access');
+      expect(grants, 2);
+    },
+  );
+
+  test('reauthorization refuses a different account', () async {
+    final vault = MemorySecureVault();
+    await _seed(vault, expired: false, hash: 'web');
+    await vault.write(
+      _userKey,
+      jsonEncode({'id': 42, 'username': 'tester', 'formHash': 'web'}),
+    );
+    final auth = await _auth(
+      MockClient((request) async {
+        if (request.url.path == '/oauth/authorize') {
+          final state = request.url.queryParameters['state'];
+          return http.Response(
+            '',
+            302,
+            headers: {
+              'location': 'http://localhost/callback?code=ok&state=$state',
+            },
+          );
+        }
+        return http.Response(
+          '{"access_token":"other","refresh_token":"other","user_id":99,"expires_in":3600}',
+          200,
+        );
+      }),
+      vault,
+    );
+    expect(await auth.refreshAccessToken(reauthorize: true), isFalse);
+    expect(auth.isLoggedIn, isFalse);
+  });
+
   test('temporary vault read failure preserves stored ciphertext', () async {
     final vault = _UnavailableVault();
     await _seed(vault);

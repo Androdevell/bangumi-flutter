@@ -41,6 +41,38 @@ class AuthService extends ChangeNotifier {
 
   AuthUser? _user;
   AuthToken? _token;
+  String? _tokenAppId;
+  bool get _configured => _appId.isNotEmpty && _appSecret.isNotEmpty;
+  static const _invalidApp = AuthException(
+    'Bangumi 无法识别当前应用，请安装配置有效的 OAuth 版本后重新登录',
+  );
+
+  static bool isMissingAppError(String body) {
+    const codes = {
+      'app_nonexistence',
+      'app_nonoxistence',
+      'app_nonexist',
+      'app_not_found',
+    };
+    bool matches(Object? value) =>
+        value is String && codes.contains(value.trim().toLowerCase());
+    if (matches(body)) return true;
+    if (!body.trimLeft().startsWith('{')) return false;
+    try {
+      final data = jsonDecode(body);
+      return data is Map &&
+          [
+            'error',
+            'message',
+            'detail',
+            'title',
+            'code',
+          ].any((key) => matches(data[key]));
+    } on FormatException {
+      return false;
+    }
+  }
+
   Future<bool>? _refreshing;
   int _sessionGeneration = 0;
   Future<void> _storageOperations = Future.value();
@@ -70,6 +102,7 @@ class AuthService extends ChangeNotifier {
   }
 
   Future<void> initialize() async {
+    String? storedAppId;
     String? storedUser;
     String? storedToken;
     try {
@@ -82,6 +115,7 @@ class AuthService extends ChangeNotifier {
           _token = null;
           return;
         }
+        storedAppId = record['appId'] as String?;
         storedUser = jsonEncode(record['user']);
         storedToken = jsonEncode(record['token']);
       } else {
@@ -106,7 +140,9 @@ class AuthService extends ChangeNotifier {
             (user.id > 0 && token.userId > 0 && user.id != token.userId)) {
           throw const FormatException('无效的已保存登录凭据');
         }
+        if (!_configured && Platform.isIOS) return;
         _user = user;
+        _tokenAppId = storedAppId;
         _token = token;
       }
     } on Object {
@@ -115,7 +151,7 @@ class AuthService extends ChangeNotifier {
   }
 
   Future<LoginChallenge> beginLogin({String? expectedUsername}) async {
-    if (_appId.isEmpty || _appSecret.isEmpty) {
+    if (!_configured) {
       throw const AuthException('当前构建未配置 Bangumi OAuth，请通过 dart-define 提供应用凭据');
     }
     final generation = _sessionGeneration;
@@ -200,14 +236,25 @@ class AuthService extends ChangeNotifier {
   Future<String?> validAccessToken() async {
     final token = _token;
     if (token == null || _user == null) return null;
+    if (_tokenAppId != null && _tokenAppId != _appId) {
+      return await refreshAccessToken(reauthorize: true)
+          ? _token?.accessToken
+          : null;
+    }
     if (!token.isExpired) return token.accessToken;
     return await refreshAccessToken() ? _token?.accessToken : null;
   }
 
-  Future<bool> refreshAccessToken() async {
+  Future<bool> refreshAccessToken({
+    bool reauthorize = false,
+    String? rejectedToken,
+  }) async {
+    if (rejectedToken != null && rejectedToken != _token?.accessToken) {
+      return isLoggedIn;
+    }
     final running = _refreshing;
     if (running != null) return running;
-    final future = _refreshAccessTokenImpl();
+    final future = _refreshAccessTokenImpl(reauthorize);
     _refreshing = future;
     try {
       return await future;
@@ -274,6 +321,7 @@ class AuthService extends ChangeNotifier {
       throw const AuthException('登录已取消，请重新登录');
     }
     _user = user;
+    _tokenAppId = _appId;
     _token = token;
     await _persistCredentials(generation);
     if (generation != _sessionGeneration) {
@@ -282,51 +330,57 @@ class AuthService extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<bool> _refreshAccessTokenImpl() async {
+  Future<bool> _refreshAccessTokenImpl(bool reauthorize) async {
     final generation = _sessionGeneration;
     final current = _token;
     final currentUser = _user;
     if (current == null || currentUser == null) return false;
+    if (!_configured) throw _invalidApp;
 
-    try {
-      final refreshed = await _requestToken({
-        'grant_type': 'refresh_token',
-        'refresh_token': current.refreshToken,
-      }, generation);
-      if (generation != _sessionGeneration) return false;
-      _token = refreshed;
-      await _persistCredentials(generation);
-      if (generation != _sessionGeneration) return false;
-      notifyListeners();
-      return true;
-    } on Object catch (refreshError) {
-      if (generation != _sessionGeneration) return false;
-      if (refreshError is! AuthException || !refreshError.credentialsRejected) {
-        rethrow;
+    AuthToken? refreshed;
+    if (!reauthorize) {
+      try {
+        refreshed = await _requestToken({
+          'grant_type': 'refresh_token',
+          'refresh_token': current.refreshToken,
+        }, generation);
+      } on Object catch (error) {
+        if (generation != _sessionGeneration) return false;
+        if (error is! AuthException || !error.credentialsRejected) rethrow;
+      }
+    }
+    if (generation != _sessionGeneration) return false;
+    if (refreshed == null) {
+      final client = _client;
+      if (currentUser.formHash.isEmpty &&
+          !(client is CookieSessionClient &&
+              client.hasWebAuthentication(_webUri('oauth/authorize')))) {
+        await logout();
+        return false;
       }
       try {
-        final client = _client;
-        if (currentUser.formHash.isEmpty &&
-            !(client is CookieSessionClient &&
-                client.hasWebAuthentication(_webUri('oauth/authorize')))) {
-          throw const AuthException(
-            'oauthWebSessionExpired',
-            credentialsRejected: true,
-          );
-        }
-        final refreshed = await _authorize(generation);
-        if (generation != _sessionGeneration) return false;
-        _token = refreshed;
-        await _persistCredentials(generation);
-        if (generation != _sessionGeneration) return false;
-        notifyListeners();
-        return true;
+        refreshed = await _authorize(generation);
       } on Object catch (error) {
+        if (generation != _sessionGeneration) return false;
         if (error is! AuthException || !error.credentialsRejected) rethrow;
-        if (generation == _sessionGeneration) await logout();
+        await logout();
         return false;
       }
     }
+    if (generation != _sessionGeneration) return false;
+    final expectedId = currentUser.id > 0 ? currentUser.id : current.userId;
+    if (expectedId > 0 &&
+        refreshed.userId > 0 &&
+        refreshed.userId != expectedId) {
+      await logout();
+      return false;
+    }
+    _token = refreshed;
+    _tokenAppId = _appId;
+    await _persistCredentials(generation);
+    if (generation != _sessionGeneration) return false;
+    notifyListeners();
+    return true;
   }
 
   Future<AuthToken> _authorize(int generation) async {
@@ -437,6 +491,10 @@ class AuthService extends ChangeNotifier {
       );
     }
     final message = document.querySelector('#colunmNotice .text')?.text.trim();
+    if (isMissingAppError(message ?? '') ||
+        isMissingAppError(_responseText(response))) {
+      return _invalidApp;
+    }
     if (message != null && message.isNotEmpty) return AuthException(message);
     if (response.statusCode == 200) {
       return const AuthException('oauthAuthorizationFormMissing');
@@ -463,6 +521,12 @@ class AuthService extends ChangeNotifier {
         'client_secret': _appSecret,
       },
     );
+    if (isMissingAppError(_responseText(response))) {
+      if (grant['grant_type'] == 'refresh_token') {
+        throw const AuthException('旧应用授权失效', credentialsRejected: true);
+      }
+      throw _invalidApp;
+    }
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw AuthException(
         '获取登录令牌失败',
@@ -638,6 +702,7 @@ class AuthService extends ChangeNotifier {
   Future<void> _persistCredentials(int generation) {
     final user = _user;
     final token = _token;
+    final tokenAppId = _tokenAppId;
     return _queueStorage(() async {
       if (generation != _sessionGeneration || user == null || token == null) {
         return;
@@ -648,6 +713,7 @@ class AuthService extends ChangeNotifier {
           'version': 2,
           'user': user.toJson(),
           'token': token.toJson(),
+          if (tokenAppId != null) 'appId': tokenAppId,
         }),
       );
       // 新记录提交成功后再清理旧格式；清理失败不影响已提交的完整会话。

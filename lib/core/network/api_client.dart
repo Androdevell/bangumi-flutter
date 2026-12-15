@@ -629,13 +629,28 @@ class ApiClient {
         readTask: readTask,
       );
       _requireScope(scope);
-      if (response.statusCode == HttpStatus.unauthorized &&
+      bool missingAppError(http.Response result) =>
+          method == 'GET' &&
+          result.statusCode < 500 &&
+          result.bodyBytes.length <= 8192 &&
+          AuthService.isMissingAppError(
+            utf8.decode(result.bodyBytes, allowMalformed: true),
+          );
+      final missingApp = accessToken != null && missingAppError(response);
+      if ((response.statusCode == HttpStatus.unauthorized || missingApp) &&
           accessToken != null &&
-          await (budget?.wait(
-                _authService?.refreshAccessToken() ?? Future.value(false),
-              ) ??
-              (_authService?.refreshAccessToken() ?? Future.value(false)))) {
-        accessToken = await _authService?.validAccessToken();
+          _authService != null) {
+        readTask?.check();
+        final refresh = _authService.refreshAccessToken(
+          rejectedToken: accessToken,
+          reauthorize: missingApp,
+        );
+        if (!await (budget?.wait(refresh) ?? refresh)) {
+          throw const ApiException('登录已失效，请重新登录', statusCode: 401);
+        }
+        readTask?.check();
+        _requireScope(scope);
+        accessToken = await _authService.validAccessToken();
         _requireScope(scope);
         if (requiresAuth && accessToken == null) {
           throw const ApiException('登录已失效，请重新登录后再操作');
@@ -650,6 +665,9 @@ class ApiClient {
           readTask: readTask,
         );
         _requireScope(scope);
+        if (missingAppError(response)) {
+          throw const ApiException('Bangumi 无法识别当前应用，请检查 OAuth 配置后重新登录');
+        }
       }
       onBytes?.call(response.bodyBytes.length);
       readTask?.check();

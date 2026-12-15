@@ -21,8 +21,17 @@ class ReadTaskScope {
     if (isCancelled) throw const ReadCancelledException();
   }
 
-  Future<T> run<T>(Future<T> Function() action) =>
-      runZoned(action, zoneValues: {_key: this});
+  Future<T> run<T>(Future<T> Function() action) async {
+    check();
+    try {
+      return await runZoned(action, zoneValues: {_key: this});
+    } on ReadCancelledException {
+      // 新页面可能复用了上一次已取消的查询。只补读一次，已离开的页面不重启。
+      if (isCancelled) rethrow;
+      return runZoned(action, zoneValues: {_key: this});
+    }
+  }
+
   Future<T> wait<T>(Future<T> action) {
     check();
     return Future.any([

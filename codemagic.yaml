@@ -1,0 +1,49 @@
+workflows:
+  bgm-ios:
+    name: Bangumi iOS 1.5.4
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      flutter: 3.29.3
+      xcode: latest
+      groups:
+        - bgm_oauth
+    scripts:
+      - name: Validate configuration and build unsigned IPA
+        script: |
+          #!/bin/bash
+          set -euo pipefail
+          set +x
+          umask 077
+          cfg=$(mktemp -d)
+          trap 'rm -f "$cfg/defines.json"; rmdir "$cfg"' EXIT
+          python3 - "$cfg/defines.json" <<'PY'
+          import os, json, sys, pathlib, re
+          d = {k:os.environ.get(k,"").strip() for k in ("BGM_OAUTH_APP_ID","BGM_OAUTH_APP_SECRET")}
+          if not re.fullmatch(r"bgm[0-9a-f]{17}", d["BGM_OAUTH_APP_ID"]) or not re.fullmatch(r"[0-9a-f]{32}", d["BGM_OAUTH_APP_SECRET"]):
+              sys.exit("Check the bgm_oauth group and both OAuth variables")
+          pathlib.Path(sys.argv[1]).write_text(json.dumps(d))
+          PY
+          unset BGM_OAUTH_APP_SECRET BGM_OAUTH_APP_ID
+          flutter pub get --enforce-lockfile
+          flutter test --no-pub test/app_identity_test.dart test/auth_service_test.dart test/p0_auth_and_submission_test.dart
+          flutter build ios --release --no-codesign --no-pub --dart-define-from-file="$cfg/defines.json"
+          app=build/ios/iphoneos/Runner.app
+          python3 - "$cfg/defines.json" "$app" <<'PY'
+          import sys, json, pathlib, plistlib
+          app = pathlib.Path(sys.argv[2])
+          binary = (app/"Frameworks/App.framework/App").read_bytes()
+          if not all(v.encode() in binary for v in json.loads(pathlib.Path(sys.argv[1]).read_text()).values()):
+              sys.exit("Missing OAuth configuration in compiled application")
+          info = plistlib.loads((app/"Info.plist").read_bytes())
+          if (info["CFBundleShortVersionString"],info["CFBundleVersion"]) != ("1.5.4","2060"):
+              sys.exit("Unexpected iOS build number")
+          PY
+          mkdir -p build/bgm/Payload
+          ditto "$app" build/bgm/Payload/Runner.app
+          cd build/bgm
+          ditto -c -k --keepParent Payload bangumi-1.5.4-2060-unsigned.ipa
+          shasum -a 256 *.ipa > SHA256SUMS
+    artifacts:
+      - build/bgm/*.ipa
+      - build/bgm/SHA256SUMS
